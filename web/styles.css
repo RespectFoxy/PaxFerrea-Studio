@@ -504,7 +504,7 @@ textarea { font-family: var(--font-mono); font-size: 0.82rem; resize: vertical; 
 .inspector { display: flex; flex-direction: column; gap: 10px; overflow-y: auto; padding-right: 4px; }
 
 /* Focus Nodes */
-.focus-world { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; user-select: none; -webkit-user-select: none; }
+.focus-world { position: absolute; left: 0; top: 0; transform-origin: 0 0; user-select: none; -webkit-user-select: none; }
 .focus-node {
   position: absolute; width: 170px; padding: 10px 10px 8px;
   background: linear-gradient(180deg, var(--bg-2), var(--bg-1));
@@ -815,9 +815,15 @@ textarea { font-family: var(--font-mono); font-size: 0.82rem; resize: vertical; 
   align-items: center;
   cursor: grab;
   user-select: none;
-  transition: transform 0.12s ease, filter 0.12s ease;
 }
-.hoi4-node-plate:hover { z-index: 8; filter: brightness(1.08); }
+.hoi4-node-plate:hover { z-index: 8; }
+.hoi4-node-plate:hover .hoi4-plate-body {
+  border-color: var(--accent-2);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+.hoi4-node-plate:hover .hoi4-node-icon-wrap {
+  border-color: var(--accent-2);
+}
 .hoi4-node-plate.selected .hoi4-plate-body {
   border-color: #f3d280;
   box-shadow: 0 0 0 2px rgba(212, 175, 99, 0.45), 0 10px 26px rgba(0, 0, 0, 0.6);
@@ -1057,11 +1063,29 @@ textarea { font-family: var(--font-mono); font-size: 0.82rem; resize: vertical; 
   z-index: 3;
 }
 .hoi4-node-plate.dragging {
-  opacity: 0.88;
+  opacity: 0.92;
   z-index: 20 !important;
   cursor: grabbing;
-  transition: none !important;
-  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.7));
+}
+.hoi4-node-plate.dragging .hoi4-plate-body {
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.7);
+}
+.focus-note-dot {
+  position: absolute;
+  top: 2px;
+  right: 8px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #111;
+  font-size: 0.65rem;
+  font-weight: 900;
+  display: grid;
+  place-items: center;
+  border: 1px solid #fff;
+  z-index: 5;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
 }
 .focus-quick-bar {
   position: absolute;

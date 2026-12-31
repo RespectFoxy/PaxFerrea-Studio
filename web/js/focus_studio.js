@@ -896,7 +896,7 @@
   function applyCam() {
     const world = document.getElementById('focus-world');
     const lbl = document.getElementById('fc-zoom-lbl');
-    if (world) world.style.transform = `translate3d(${cam.x}px,${cam.y}px,0) scale(${cam.zoom})`;
+    if (world) world.style.transform = `translate(${Math.round(cam.x)}px, ${Math.round(cam.y)}px) scale(${cam.zoom})`;
     if (lbl) lbl.textContent = Math.round(cam.zoom * 100) + '%';
   }
 

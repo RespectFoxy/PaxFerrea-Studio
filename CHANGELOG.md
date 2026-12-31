@@ -1,5 +1,14 @@
 # Changelog — Pax Ferrea Studio
 
+## v6.4.0 — 2026-12-31 (Zero Hover Blur on Focus Nodes & Modder / AI Dev Notes Board)
+### 🇮🇹 Novità principali (Italiano)
+- **Fix sfocatura sui Focus al passaggio del mouse:** rimossi `filter: brightness(...)`, `will-change: transform` e `translate3d` frazionario nel canvas Focus Studio; ora il testo e le icone rimangono perfettamente nitidi anche in hover e durante il trascinamento.
+- **Bacheca Note Scrivibili & Leggibili (`Note AI`):** nuovo pulsante nella barra di ogni sezione per aggiungere, leggere, completare ed eliminare note su funzioni mancanti, bug o richieste per qualsiasi sezione (Focus, Nazione, Eventi, Decisioni, Mappa, GUI/GFX), con sincronizzazione live, copia rapida in Markdown ed esportazione `.md` per l'AI.
+
+### 🇬🇧 What's New (English UK)
+- **Fixed Focus hover blur:** removed `filter: brightness(...)`, `will-change: transform`, and subpixel `translate3d` from the Focus Studio canvas so text and icons stay razor-sharp on hover and drag.
+- **Writable & Readable Modder / AI Dev Notes Board (`Dev Notes`):** new button in every section action bar to add, read, check off, and delete notes for missing features or requests across any section, with live sync, one-click Markdown copy, and `.md` export for AI handoff.
+
 ## v6.3.0 — 2026-12-31 (Visual HOI4 Effect Composer — 50+ Effects & Chaining)
 ### 🇮🇹 Novità principali (Italiano)
 - **Catalogo Effetti HOI4 Completo senza codice (`web/js/effect_catalog.js`):** nuovo composer visuale accessibile con 1 clic da **Focus**, **Opzioni Evento** e **Decisioni**, con **50+ effetti reali di Hearts of Iron IV** divisi in **8 categorie** (Politica & Leader, Spiriti Nazionali, Economia & Ricerca, Militare & Equipaggiamento, Diplomazia & Guerra, Territori & Stati, Eventi/Focus/Decisioni, Logica & Scope).

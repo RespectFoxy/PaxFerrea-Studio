@@ -61,6 +61,7 @@
       <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;width:100%">
         <div class="sab-title">${PFS.moduleIcon ? PFS.moduleIcon(view, 18) : ''} ${PFS.escapeHtml(secLabel)} <span style="font-weight:400;color:var(--text-dim);font-size:0.72rem">${PFS.escapeHtml(PFS.t('sab_shortcuts'))}</span></div>
         <div class="sab-btns">
+          <button class="btn btn-sm" id="sab-notes" title="Note Scrivibili & Richieste Modder / AI">${PFS.icon('edit', { size: 13 })} ${PFS.prefs.lang === 'en' ? 'Dev Notes' : 'Note AI'}</button>
           <button class="btn btn-sm" id="sab-undo" title="${PFS.escapeHtml(PFS.t('sab_undo'))} (Ctrl+Z)">${PFS.icon('undo', { size: 13 })} ${PFS.escapeHtml(PFS.t('sab_undo'))}</button>
           <button class="btn btn-sm" id="sab-redo" title="${PFS.escapeHtml(PFS.t('sab_redo'))} (Ctrl+Y)">${PFS.icon('redo', { size: 13 })} ${PFS.escapeHtml(PFS.t('sab_redo'))}</button>
           <button class="btn btn-sm" id="sab-reset" title="${PFS.escapeHtml(PFS.t('sab_reset'))}">${PFS.icon('reset', { size: 13 })} ${PFS.escapeHtml(PFS.t('sab_reset'))}</button>
@@ -71,6 +72,7 @@
       </div>
       ${secHelp ? `<div style="width:100%;font-size:0.74rem;color:var(--text-muted);padding-top:5px;border-top:1px solid rgba(255,255,255,0.06);display:flex;align-items:center;gap:6px">${PFS.icon('book', { size: 13 })} <span>${PFS.escapeHtml(secHelp)}</span></div>` : ''}
     `;
+    bar.querySelector('#sab-notes').onclick = () => PFS.openDevNotesBoard && PFS.openDevNotesBoard();
     bar.querySelector('#sab-undo').onclick = () => PFS.undo && PFS.undo();
     bar.querySelector('#sab-redo').onclick = () => PFS.redo && PFS.redo();
     bar.querySelector('#sab-reset').onclick = () => PFS.resetSection && PFS.resetSection(view);

@@ -885,6 +885,102 @@
       return lines.join('\n');
     },
 
+    openDevNotesBoard: function () {
+      const p = this.project || {};
+      p.devNotes = Array.isArray(p.devNotes) ? p.devNotes : [];
+      const isEn = this.prefs.lang === 'en';
+      const modal = document.createElement('div');
+      modal.className = 'modal-backdrop';
+      modal.style.zIndex = '270';
+
+      const collectItemNotes = () => {
+        const items = [];
+        const n = p.nation || {};
+        if (n.aiNote && String(n.aiNote).trim()) items.push({ sec: 'Nation', ref: n.tag || 'TAG', text: n.aiNote });
+        (p.focuses || []).forEach(f => { if (f.aiNote && String(f.aiNote).trim()) items.push({ sec: 'Focus', ref: f.id, text: f.aiNote }); });
+        (p.events || []).forEach(e => { if (e.aiNote && String(e.aiNote).trim()) items.push({ sec: 'Event', ref: e.id, text: e.aiNote }); });
+        (p.decisions || []).forEach(d => { if (d.aiNote && String(d.aiNote).trim()) items.push({ sec: 'Decision', ref: d.id, text: d.aiNote }); });
+        return items;
+      };
+
+      const draw = () => {
+        const itemNotes = collectItemNotes();
+        const curSec = this.currentView || 'general';
+        modal.innerHTML = `
+          <div class="modal-card" style="width:min(760px,95vw);max-height:86vh;display:flex;flex-direction:column">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+              <h3 style="margin:0;color:var(--accent-2)">${this.icon ? this.icon('edit', { size: 16 }) : ''} ${isEn ? 'Modder & AI Dev Notes' : 'Note Scrivibili & Richieste Modder / AI'}</h3>
+              <button class="icon-btn" id="dn-close">${this.icon ? this.icon('close', { size: 15 }) : '✕'}</button>
+            </div>
+            <p style="font-size:0.78rem;color:var(--text-muted);margin:0 0 10px">${isEn ? 'Write down missing features, bugs or requests for any section. Notes auto-sync live and can be copied as Markdown for AI development.' : 'Scrivi funzioni mancanti, bug o richieste per qualsiasi sezione. Le note si sincronizzano live e puoi copiarle in Markdown per l\'AI.'}</p>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">
+              <select id="dn-sec" style="width:130px">
+                ${['general', 'focus', 'nation', 'events', 'decisions', 'loc', 'map', 'gui', 'gfx'].map(s => `<option value="${s}" ${curSec===s?'selected':''}>${s}</option>`).join('')}
+              </select>
+              <input id="dn-text" type="text" placeholder="${isEn ? 'Write a note or missing feature request...' : 'Scrivi una nota o richiesta funzione mancante...'}" style="flex:1;min-width:200px">
+              <button class="btn btn-accent btn-sm" id="dn-add">${this.icon ? this.icon('plus', { size: 13 }) : '+'} ${isEn ? 'Add' : 'Aggiungi'}</button>
+            </div>
+            <div style="overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:6px;margin-bottom:10px;padding-right:4px">
+              ${p.devNotes.map((nt, i) => `
+                <div class="card" style="padding:8px 10px;display:flex;align-items:flex-start;gap:8px;opacity:${nt.done?0.55:1}">
+                  <input type="checkbox" class="dn-done" data-i="${i}" ${nt.done?'checked':''} style="margin-top:3px">
+                  <div style="flex:1;min-width:0">
+                    <div style="font-size:0.7rem;color:var(--accent-2);font-weight:700">[${this.escapeHtml(nt.section || 'general')}] ${this.escapeHtml(nt.author || 'Modder')} · ${this.escapeHtml(nt.ts || '')}</div>
+                    <div style="font-size:0.82rem;text-decoration:${nt.done?'line-through':'none'}">${this.escapeHtml(nt.text)}</div>
+                  </div>
+                  <button class="icon-btn dn-del" data-i="${i}">${this.icon ? this.icon('trash', { size: 13 }) : '✕'}</button>
+                </div>
+              `).join('') || `<p style="color:var(--text-dim);font-size:0.8rem;margin:4px 0">${isEn ? 'No general notes yet.' : 'Nessuna nota generale.'}</p>`}
+              ${itemNotes.length ? `<h4 style="margin:10px 0 4px;color:var(--accent-2);font-size:0.82rem">${isEn ? 'Per-Item Notes (Focus / Events / Decisions / Nation)' : 'Note sui singoli elementi (Focus / Eventi / Decisioni / Nazione)'}</h4>` + itemNotes.map(it => `
+                <div class="card" style="padding:7px 10px">
+                  <div style="font-size:0.7rem;color:var(--text-dim);font-weight:700">[${this.escapeHtml(it.sec)}] <code>${this.escapeHtml(it.ref)}</code></div>
+                  <div style="font-size:0.82rem">${this.escapeHtml(it.text)}</div>
+                </div>
+              `).join('') : ''}
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
+              <button class="btn btn-sm" id="dn-copy">${this.icon ? this.icon('copy', { size: 13 }) : ''} ${isEn ? 'Copy All Notes (Markdown)' : 'Copia tutte le Note (Markdown)'}</button>
+              <button class="btn btn-accent btn-sm" id="dn-export">${this.icon ? this.icon('download', { size: 13 }) : ''} ${isEn ? 'Export AI Guide (.md)' : 'Esporta Guida Modder & AI (.md)'}</button>
+            </div>
+          </div>
+        `;
+        modal.querySelector('#dn-close').onclick = () => modal.remove();
+        modal.querySelector('#dn-add').onclick = () => {
+          const txt = (modal.querySelector('#dn-text').value || '').trim();
+          if (!txt) return;
+          const author = (this.collab && this.collab.prefs && this.collab.prefs.userName) || 'Modder';
+          p.devNotes.unshift({
+            id: 'n_' + Date.now(),
+            section: modal.querySelector('#dn-sec').value,
+            author: author,
+            text: txt,
+            done: false,
+            ts: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+          });
+          this.save();
+          draw();
+        };
+        modal.querySelectorAll('.dn-done').forEach(el => el.onchange = () => {
+          const i = parseInt(el.dataset.i, 10);
+          if (p.devNotes[i]) { p.devNotes[i].done = el.checked; this.save(); draw(); }
+        });
+        modal.querySelectorAll('.dn-del').forEach(el => el.onclick = () => {
+          p.devNotes.splice(parseInt(el.dataset.i, 10), 1);
+          this.save();
+          draw();
+        });
+        modal.querySelector('#dn-copy').onclick = () => {
+          const md = this.generateAiModderGuideMd();
+          navigator.clipboard && navigator.clipboard.writeText(md);
+          this.toast(isEn ? 'All notes copied to clipboard!' : 'Tutte le note copiate negli appunti!', 'ok');
+        };
+        modal.querySelector('#dn-export').onclick = () => this.downloadAiModderGuide();
+      };
+      modal.onclick = e => { if (e.target === modal) modal.remove(); };
+      document.body.appendChild(modal);
+      draw();
+    },
+
     downloadAiModderGuide: function () {
       const md = this.generateAiModderGuideMd();
       const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
