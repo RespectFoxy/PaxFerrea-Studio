@@ -846,6 +846,42 @@
       fillTargets();
     },
 
+    showFocusImportWarnings: function (tree, fileName) {
+      const warns = (tree && Array.isArray(tree.warnings)) ? tree.warnings : [];
+      if (!warns.length) return;
+      const isEn = this.prefs.lang === 'en';
+      const modal = document.createElement('div');
+      modal.className = 'modal-backdrop';
+      modal.style.zIndex = '280';
+      modal.innerHTML = `
+        <div class="modal-card" style="width:min(580px,94vw)">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+            <h3 style="margin:0;color:var(--warn)">${this.icon ? this.icon('warning', { size: 16 }) : ''} ${isEn ? 'Focus Import Notice' : 'Avviso Importazione Focus'}</h3>
+            <button class="icon-btn" id="fiw-close">${this.icon ? this.icon('close', { size: 14 }) : '✕'}</button>
+          </div>
+          <p style="font-size:0.82rem;color:var(--text-muted);margin:0 0 8px">
+            ${isEn
+              ? `Imported <strong>${(tree.focuses || []).length}</strong> focuses from <code>${this.escapeHtml(fileName || 'focus.txt')}</code>. <strong>No effects were added automatically.</strong>`
+              : `Importati <strong>${(tree.focuses || []).length}</strong> focus da <code>${this.escapeHtml(fileName || 'focus.txt')}</code>. <strong>Nessun effetto è stato aggiunto automaticamente.</strong>`}
+          </p>
+          <div style="font-size:0.78rem;color:var(--text);background:rgba(240,180,76,0.08);border:1px solid rgba(240,180,76,0.35);border-radius:8px;padding:10px;max-height:220px;overflow-y:auto;margin-bottom:10px">
+            <strong style="display:block;margin-bottom:5px">${isEn ? 'Advanced blocks preserved as raw code (not visually editable):' : 'Blocchi avanzati non leggibili visualmente (conservati nel codice):'}</strong>
+            <ul style="margin:0;padding-left:18px;line-height:1.5">
+              ${warns.map(w => `<li>${this.escapeHtml(w)}</li>`).join('')}
+            </ul>
+          </div>
+          <div style="display:flex;justify-content:flex-end">
+            <button class="btn btn-accent btn-sm" id="fiw-ok">${isEn ? 'Got it' : 'Ho capito'}</button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(modal);
+      const close = () => modal.remove();
+      modal.querySelector('#fiw-close').onclick = close;
+      modal.querySelector('#fiw-ok').onclick = close;
+      modal.onclick = e => { if (e.target === modal) close(); };
+    },
+
     exportProjectJson: function () {
       const blob = new Blob([JSON.stringify(this.project, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
@@ -1113,7 +1149,11 @@
           ft += `\t\tmutually_exclusive = { ${f.mutually_exclusive.map(m => 'focus = ' + m).join(' ')} }\n`;
         }
         if (f.available) ft += `\t\tavailable = {\n${f.available.split('\n').map(l => '\t\t\t' + l).join('\n')}\n\t\t}\n`;
-        ft += `\t\tcompletion_reward = {\n${(f.reward || 'add_political_power = 50').split('\n').map(l => '\t\t\t' + l).join('\n')}\n\t\t}\n\t}\n`;
+        if (f.bypass) ft += `\t\tbypass = {\n${f.bypass.split('\n').map(l => '\t\t\t' + l).join('\n')}\n\t\t}\n`;
+        if (f.extra_blocks) ft += `\t\t${f.extra_blocks.split('\n').join('\n\t\t')}\n`;
+        if (f.reward && String(f.reward).trim()) ft += `\t\tcompletion_reward = {\n${String(f.reward).split('\n').map(l => '\t\t\t' + l).join('\n')}\n\t\t}\n`;
+        else ft += `\t\tcompletion_reward = {\n\t\t}\n`;
+        ft += `\t}\n`;
       });
       ft += '}\n';
       files[`common/national_focus/${tag.toLowerCase()}_focus.txt`] = ft;

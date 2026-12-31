@@ -116,6 +116,7 @@
             const fcBtn = document.querySelector('.nav-item[data-view="focus"]');
             if (fcBtn) fcBtn.click();
             PFS.toast(isEn() ? `Imported ${PFS.project.focuses.length} focuses from ${name}` : `Importati ${PFS.project.focuses.length} focus da ${name}`, 'ok');
+            if (PFS.showFocusImportWarnings && tree.warnings && tree.warnings.length) PFS.showFocusImportWarnings(tree, name);
             return;
           }
         } catch (_) {}

@@ -41,8 +41,12 @@
     if (f.mutually_exclusive && f.mutually_exclusive.length) s += `\tmutually_exclusive = { ${f.mutually_exclusive.map(m => 'focus = ' + m).join(' ')} }\n`;
     if (f.available) s += `\tavailable = {\n${f.available.split('\n').map(l => '\t\t' + l).join('\n')}\n\t}\n`;
     if (f.bypass) s += `\tbypass = {\n${f.bypass.split('\n').map(l => '\t\t' + l).join('\n')}\n\t}\n`;
-    s += `\tai_will_do = { factor = ${f.ai_factor != null ? f.ai_factor : 10} }\n`;
-    s += `\tcompletion_reward = {\n${(f.reward || 'add_political_power = 50').split('\n').map(l => '\t\t' + l).join('\n')}\n\t}\n}`;
+    if (f.ai_will_do_raw) s += `\tai_will_do = {\n${f.ai_will_do_raw.split('\n').map(l => '\t\t' + l).join('\n')}\n\t}\n`;
+    else if (f.has_ai_will_do) s += `\tai_will_do = { factor = ${f.ai_factor != null ? f.ai_factor : 10} }\n`;
+    if (f.extra_blocks) s += `\t${f.extra_blocks.split('\n').join('\n\t')}\n`;
+    if (f.reward && String(f.reward).trim()) s += `\tcompletion_reward = {\n${String(f.reward).split('\n').map(l => '\t\t' + l).join('\n')}\n\t}\n`;
+    else s += `\tcompletion_reward = {\n\t}\n`;
+    s += `}`;
     return s;
   }
 
@@ -597,7 +601,7 @@
       try { r = await fetch('/api/focus/list').then(x => x.json()); } catch (_) {}
       let allFiles = (r && r.ok && Array.isArray(r.files)) ? r.files.slice() : [];
 
-      const applyImported = (imp) => {
+      const applyImported = (imp, fileName) => {
         const tree = (imp && imp.ok && imp.trees && imp.trees.length) ? imp.trees[0] : null;
         if (tree && tree.focuses) {
           p.treeId = tree.id || p.treeId;
@@ -605,6 +609,9 @@
           PFS.selectedFocusId = p.focuses[0] ? p.focuses[0].id : null;
           PFS.save(); window.renderFocusView(root);
           PFS.toast(isEn ? `Imported ${p.focuses.length} focuses!` : `Importati ${p.focuses.length} focus con localizzazione!`, 'ok');
+          if (PFS.showFocusImportWarnings && tree.warnings && tree.warnings.length) {
+            PFS.showFocusImportWarnings(tree, fileName || tree.source || 'focus.txt');
+          }
           return true;
         }
         PFS.toast((imp && imp.error) || (isEn ? 'No focus tree found in file.' : 'Nessun albero focus trovato nel file.'), 'err');

@@ -1,5 +1,14 @@
 # Changelog — Pax Ferrea Studio
 
+## v6.11.0 — 2026-12-31 (Zero Invented Effects on Focus Import & Warning Report Modal)
+### 🇮🇹 Novità principali (Italiano)
+- **Zero effetti aggiunti automaticamente ai focus importati:** rimosso il fallback `add_political_power = 50` e `ai_will_do = { factor = 10 }` da `buildFocusCode()` e `buildModFilesMap()`. Se un focus importato ha `completion_reward` vuoto, resta vuoto esattamente come nel file originale.
+- **Modale Avviso Importazione Focus (`showFocusImportWarnings`):** quando un file `.txt` importato contiene blocchi avanzati non gestibili visualmente (es. `allow_branch`, `offset`, `shared_focus`), Pax Ferrea Studio ora mostra un avviso chiaro spiegando quali blocchi sono stati conservati nel codice grezzo.
+
+### 🇬🇧 What's New (English UK)
+- **Zero invented effects on Focus import:** removed hardcoded `add_political_power = 50` and `ai_will_do = { factor = 10 }` fallbacks from `buildFocusCode()` and `buildModFilesMap()`. Empty `completion_reward` blocks stay empty just like in the original file.
+- **Focus Import Warning Report (`showFocusImportWarnings`):** when an imported `.txt` contains advanced clauses that are not visually editable, a clear notice explains which blocks were preserved as raw code.
+
 ## v6.10.0 — 2026-12-31 (Universal Drag & Drop & Single-File Import Everywhere)
 ### 🇮🇹 Novità principali (Italiano)
 - **Sistema Drag & Drop universale (`web/js/drag_drop.js`):** trascina **qualsiasi singolo file** ovunque dentro l'app per importarlo automaticamente con riconoscimento intelligente del tipo: **Focus (`.txt`)**, **Spiriti Nazionali (`.txt`)**, **Localizzazione (`.yml`)**, **Progetto o Tema (`.json`)** e **Immagini (`.png`/`.jpg`)**.
