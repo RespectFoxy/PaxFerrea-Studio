@@ -103,6 +103,7 @@ def build_all() -> None:
     BUILD_DIR.mkdir(parents=True, exist_ok=True)
 
     _, ico_path = generate_logo_and_ico()
+    logo_png = WEB_DIR / "assets" / "logo.png"
     manifest_path = BUILD_DIR / "dpi_aware.manifest"
     manifest_path.write_text(DPI_MANIFEST, encoding="utf-8")
 
@@ -161,6 +162,7 @@ def build_all() -> None:
         f"/win32icon:{ico_path}",
         f"/win32manifest:{manifest_path}",
         f"/resource:{portable_zip},app_payload.zip",
+        f"/resource:{logo_png},logo.png",
         f"/out:{setup_exe}",
         "/r:System.dll",
         "/r:System.Drawing.dll",

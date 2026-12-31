@@ -136,9 +136,9 @@
       ${simMode ? `
         <div class="sim-hud">
           <span class="sim-stat">📅 ${fmtDate(sim.date)}</span>
-          <span class="sim-stat">⚖ PP: ${sim.pp}</span>
-          <span class="sim-stat">🏛 Stab: ${sim.stab}%</span>
-          <span class="sim-stat">⚔ War: ${sim.war}%</span>
+          <span class="sim-stat">${PFS.gameIcon('GFX_pol_power', '⚖', 16)} PP: ${sim.pp}</span>
+          <span class="sim-stat">${PFS.gameIcon('GFX_stability_icon', '🏛', 16)} Stab: ${sim.stab}%</span>
+          <span class="sim-stat">${PFS.gameIcon('GFX_war_support_icon', '⚔', 16)} War: ${sim.war}%</span>
           <span class="pill pill-ok">Clicca un focus illuminato per completarlo</span>
           <div style="flex:1"></div>
           <button class="btn btn-sm" id="sim-reset">↺ Riavvia Sim</button>

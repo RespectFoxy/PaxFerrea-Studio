@@ -29,7 +29,7 @@ namespace PaxFerreaStudio
         private Dictionary<string, Dictionary<string, object>> _spriteIndex = null;
         private Dictionary<string, string> _locCache = null;
 
-        public string AppVersion = "3.0.0";
+        public string AppVersion = "3.1.0";
         public string Repo = "RespectFoxy/PaxFerrea-Studio";
         public string ModPath = "";
         public string VanillaPath = "";

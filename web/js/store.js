@@ -211,6 +211,14 @@
       return '/api/gfx/sprite-img?name=' + encodeURIComponent(spriteName);
     },
 
+    gameIcon: function (spriteName, fallbackEmoji, size) {
+      const sz = size || 18;
+      const fb = this.escapeHtml(fallbackEmoji || '★');
+      if (!spriteName) return fb;
+      const url = this.resolveSpriteUrl(spriteName);
+      return `<img src="${url}" alt="" style="width:${sz}px;height:${sz}px;object-fit:contain;vertical-align:middle" onerror="this.style.display='none';this.nextElementSibling.style.display='inline'"><span style="display:none">${fb}</span>`;
+    },
+
     editingFocusGfxId: null,
 
     t: function (key) {
