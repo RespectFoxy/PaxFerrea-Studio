@@ -16,7 +16,7 @@ using Microsoft.Win32;
 [assembly: AssemblyCompany("RespectFoxy & AntiGravity")]
 [assembly: AssemblyProduct("Pax Ferrea Studio Setup")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 RespectFoxy & AntiGravity — MIT License")]
-[assembly: AssemblyVersion("3.1.0.0")]
+[assembly: AssemblyVersion("3.2.0.0")]
 
 namespace PaxFerreaSetup
 {
@@ -57,7 +57,9 @@ namespace PaxFerreaSetup
 
     public class SetupForm : Form
     {
-        private const string APP_VER = "3.1.0";
+        private const string APP_VER = "3.2.0";
+        private readonly bool _autoUpdate;
+        private readonly int _waitPid;
         private int _step = 0;
         private bool _installed = false;
         private Image _logoImg;
@@ -94,9 +96,11 @@ namespace PaxFerreaSetup
         private readonly Color TextWhite = Color.FromArgb(244, 247, 252);
         private readonly Color TextSoft = Color.FromArgb(196, 208, 228);
 
-        public SetupForm()
+        public SetupForm(bool autoUpdate, int waitPid, string installDir)
         {
-            this.Text = "Pax Ferrea Studio v" + APP_VER + " — Installazione Ufficiale";
+            _autoUpdate = autoUpdate;
+            _waitPid = waitPid;
+            this.Text = "Pax Ferrea Studio v" + APP_VER + (autoUpdate ? " — Aggiornamento Automatico" : " — Installazione Ufficiale");
             this.ClientSize = new Size(780, 540);
             this.FormBorderStyle = FormBorderStyle.FixedDialog;
             this.MaximizeBox = false;
@@ -210,7 +214,8 @@ namespace PaxFerreaSetup
             _chkLaunch.ForeColor = BrassLight;
             _chkLaunch.AutoSize = true;
 
-            ShowStep(0);
+            if (!string.IsNullOrEmpty(installDir)) _txtPath.Text = installDir;
+            ShowStep(_autoUpdate ? 4 : 0);
         }
 
         private void LoadEmbeddedLogo()
@@ -523,11 +528,62 @@ namespace PaxFerreaSetup
             if (_prog != null) { _prog.Value = pct; _prog.Invalidate(); }
         }
 
+        private void CloseRunningApp(int waitPid)
+        {
+            if (waitPid > 0)
+            {
+                try
+                {
+                    Process p = Process.GetProcessById(waitPid);
+                    AppendLog("[0/4] Attesa chiusura pulita di Pax Ferrea Studio (PID " + waitPid + ")...", 4);
+                    if (!p.WaitForExit(4000))
+                    {
+                        try { p.CloseMainWindow(); } catch { }
+                        if (!p.WaitForExit(1500)) try { p.Kill(); } catch { }
+                    }
+                }
+                catch { }
+            }
+            try
+            {
+                Process[] procs = Process.GetProcessesByName("PaxFerreaStudio");
+                for (int i = 0; i < procs.Length; i++)
+                {
+                    try
+                    {
+                        procs[i].CloseMainWindow();
+                        if (!procs[i].WaitForExit(1500)) procs[i].Kill();
+                    }
+                    catch { }
+                }
+                if (procs.Length > 0) Thread.Sleep(350);
+            }
+            catch { }
+        }
+
+        private static void ExtractEntryWithRetry(ZipArchiveEntry entry, string dest)
+        {
+            for (int attempt = 1; attempt <= 5; attempt++)
+            {
+                try
+                {
+                    entry.ExtractToFile(dest, true);
+                    return;
+                }
+                catch
+                {
+                    if (attempt == 5) throw;
+                    Thread.Sleep(250);
+                }
+            }
+        }
+
         private void DoInstall()
         {
             string target = _txtPath.Text;
             try
             {
+                CloseRunningApp(_waitPid);
                 AppendLog("[1/4] Creazione cartella: " + target, 8);
                 Directory.CreateDirectory(target);
 
@@ -545,7 +601,7 @@ namespace PaxFerreaSetup
                             if (string.IsNullOrEmpty(entry.Name)) { Directory.CreateDirectory(dest); continue; }
                             string dir = Path.GetDirectoryName(dest);
                             if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-                            entry.ExtractToFile(dest, true);
+                            ExtractEntryWithRetry(entry, dest);
                             int pct = 12 + (int)((i + 1) * 68.0 / Math.Max(1, total));
                             AppendLog("  ✓ " + entry.FullName, pct);
                         }
@@ -585,7 +641,17 @@ namespace PaxFerreaSetup
                 AppendLog("[4/4] Registrazione in App installate completata.", 100);
                 _installed = true;
                 Thread.Sleep(260);
-                this.Invoke(new MethodInvoker(delegate { ShowStep(5); }));
+                if (_autoUpdate)
+                {
+                    AppendLog("Riavvio automatico di Pax Ferrea Studio...", 100);
+                    if (File.Exists(exePath))
+                        Process.Start(new ProcessStartInfo(exePath) { WorkingDirectory = target, UseShellExecute = true });
+                    this.Invoke(new MethodInvoker(delegate { this.Close(); }));
+                }
+                else
+                {
+                    this.Invoke(new MethodInvoker(delegate { ShowStep(5); }));
+                }
             }
             catch (Exception ex)
             {
@@ -619,13 +685,25 @@ namespace PaxFerreaSetup
         private static extern bool SetProcessDPIAware();
 
         [STAThread]
-        private static void Main()
+        private static void Main(string[] args)
         {
+            bool autoUpdate = false;
+            int waitPid = 0;
+            string installDir = "";
+            if (args != null)
+            {
+                for (int i = 0; i < args.Length; i++)
+                {
+                    if (args[i] == "--update") autoUpdate = true;
+                    else if (args[i] == "--wait-pid" && i + 1 < args.Length) { int.TryParse(args[i + 1], out waitPid); i++; }
+                    else if (args[i] == "--install-dir" && i + 1 < args.Length) { installDir = args[i + 1]; i++; }
+                }
+            }
             try { if (!SetProcessDpiAwarenessContext((IntPtr)(-4))) SetProcessDPIAware(); }
             catch { try { SetProcessDPIAware(); } catch { } }
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
-            Application.Run(new SetupForm());
+            Application.Run(new SetupForm(autoUpdate, waitPid, installDir));
         }
     }
 }

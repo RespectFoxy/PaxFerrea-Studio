@@ -40,7 +40,7 @@ namespace PaxFerreaStudio
 
             EnableDarkTitleBar();
 
-            _server = new BackendServer(appDir, PickFolderUi, PickFileUi);
+            _server = new BackendServer(appDir, PickFolderUi, PickFileUi, RequestExitUi);
             _server.Start();
 
             _webView = new WebView2();
@@ -61,6 +61,14 @@ namespace PaxFerreaStudio
                 DwmSetWindowAttribute(this.Handle, 20, ref useDark, sizeof(int));
             }
             catch { }
+        }
+
+        private void RequestExitUi()
+        {
+            if (this.InvokeRequired)
+                this.BeginInvoke(new MethodInvoker(delegate { this.Close(); }));
+            else
+                this.Close();
         }
 
         private string PickFolderUi(string title)
@@ -188,7 +196,7 @@ namespace PaxFerreaStudio
 
         private static int RunSmokeTest(string appDir)
         {
-            BackendServer server = new BackendServer(appDir, null, null);
+            BackendServer server = new BackendServer(appDir, null, null, null);
             try
             {
                 server.Start();

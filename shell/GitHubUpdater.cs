@@ -88,7 +88,7 @@ namespace PaxFerreaStudio
             return res;
         }
 
-        public static Dictionary<string, object> DownloadAndLaunchInstaller(string downloadUrl, string version)
+        public static Dictionary<string, object> DownloadAndLaunchInstaller(string downloadUrl, string version, string installDir)
         {
             Dictionary<string, object> res = new Dictionary<string, object>();
             if (string.IsNullOrEmpty(downloadUrl) || !downloadUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
@@ -107,9 +107,17 @@ namespace PaxFerreaStudio
                     wc.Headers.Add("User-Agent", "PaxFerreaStudio/" + safeVer);
                     wc.DownloadFile(downloadUrl, tempExe);
                 }
-                Process.Start(new ProcessStartInfo(tempExe) { UseShellExecute = true });
+                FileInfo fi = new FileInfo(tempExe);
+                if (!fi.Exists || fi.Length < 100 * 1024)
+                    throw new Exception("File installer scaricato non valido o incompleto.");
+
+                int pid = Process.GetCurrentProcess().Id;
+                string args = string.Format("--update --wait-pid {0} --install-dir \"{1}\"", pid, (installDir ?? "").TrimEnd('\\'));
+                Process.Start(new ProcessStartInfo(tempExe, args) { UseShellExecute = true });
                 res["ok"] = true;
+                res["closing"] = true;
                 res["path"] = tempExe;
+                res["message"] = "Installer avviato. Chiusura automatica in corso...";
             }
             catch (Exception ex)
             {

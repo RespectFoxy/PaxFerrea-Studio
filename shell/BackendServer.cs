@@ -25,23 +25,25 @@ namespace PaxFerreaStudio
         private readonly JavaScriptSerializer _json;
         private readonly Func<string, string> _pickFolderCallback;
         private readonly Func<string, string> _pickFileCallback;
+        private readonly Action _requestExitCallback;
         private readonly object _indexLock = new object();
         private Dictionary<string, Dictionary<string, object>> _spriteIndex = null;
         private Dictionary<string, string> _locCache = null;
 
-        public string AppVersion = "3.1.0";
+        public string AppVersion = "3.2.0";
         public string Repo = "RespectFoxy/PaxFerrea-Studio";
         public string ModPath = "";
         public string VanillaPath = "";
         public int Port { get; private set; }
         public string BaseUrl { get { return "http://127.0.0.1:" + Port + "/"; } }
 
-        public BackendServer(string appDir, Func<string, string> pickFolderCallback, Func<string, string> pickFileCallback)
+        public BackendServer(string appDir, Func<string, string> pickFolderCallback, Func<string, string> pickFileCallback, Action requestExitCallback)
         {
             _appDir = appDir;
             _webDir = Path.Combine(appDir, "web");
             _pickFolderCallback = pickFolderCallback;
             _pickFileCallback = pickFileCallback;
+            _requestExitCallback = requestExitCallback;
             _json = new JavaScriptSerializer();
             _json.MaxJsonLength = 64 * 1024 * 1024;
 
@@ -829,7 +831,16 @@ namespace PaxFerreaStudio
                 Dictionary<string, object> body = ReadJsonBody(req);
                 string dlUrl = body.ContainsKey("download_url") ? Convert.ToString(body["download_url"]) : "";
                 string ver = body.ContainsKey("version") ? Convert.ToString(body["version"]) : "latest";
-                WriteJson(resp, GitHubUpdater.DownloadAndLaunchInstaller(dlUrl, ver), 200);
+                Dictionary<string, object> ures = GitHubUpdater.DownloadAndLaunchInstaller(dlUrl, ver, _appDir);
+                WriteJson(resp, ures, 200);
+                if (ures.ContainsKey("ok") && ures["ok"] is bool && (bool)ures["ok"] && _requestExitCallback != null)
+                {
+                    ThreadPool.QueueUserWorkItem(delegate
+                    {
+                        Thread.Sleep(500);
+                        try { _requestExitCallback(); } catch { }
+                    });
+                }
                 return;
             }
 

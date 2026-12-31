@@ -140,6 +140,7 @@ def build_all() -> None:
         "/target:winexe",
         f"/win32icon:{ico_path}",
         f"/win32manifest:{manifest_path}",
+        f"/resource:{logo_png},logo.png",
         f"/out:{uninst_out}",
         "/r:System.dll",
         "/r:System.Drawing.dll",
