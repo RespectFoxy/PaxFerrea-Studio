@@ -1,5 +1,12 @@
 # Changelog — Pax Ferrea Studio
 
+## v6.1.1 — 2026-12-31 (Hotfix: Instant Synchronous i18n Loading)
+### 🇮🇹 Novità principali (Italiano)
+- **Fix chiavi di localizzazione grezze all'avvio (`title_hub`, `hub_hero_desc`, ecc.):** ora `build_all.py` genera automaticamente il bundle sincrono `web/js/i18n_builtin.js` da `languages/it.json` e `languages/en.json` e lo carica prima di `store.js`, garantendo che tutte le 201 chiavi siano disponibili istantaneamente fin dal primo frame senza mai mostrare chiavi grezze.
+
+### 🇬🇧 What's New (English UK)
+- **Fix raw localisation keys on startup (`title_hub`, `hub_hero_desc`, etc.):** `build_all.py` now automatically generates the synchronous `web/js/i18n_builtin.js` bundle from `languages/it.json` and `languages/en.json` and loads it before `store.js`, ensuring all 201 keys are available immediately from the very first frame.
+
 ## v6.1.0 — 2026-12-31 (Multi-Leader Roster, Localized Parties & Political Effect Builder)
 ### 🇮🇹 Novità principali (Italiano)
 - **Anteprima Pannello Politica HOI4 autentica:** mostra il **ritratto reale 156×210** del leader attuale (caricato dalla Mod o da HOI4 Vanilla), nome lungo/breve del partito al governo, ideologia, sotto-ideologia e tratti. Aggiunti due selettori live per **simulare qualsiasi leader o partito** senza alterare i dati iniziali.

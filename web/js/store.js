@@ -4,8 +4,9 @@
 (function () {
   const STORAGE_KEY = 'pax_ferrea_studio_state_v1';
 
+  const _builtin = window.PFS_BUILTIN_I18N || {};
   const I18N = {
-    it: {
+    it: Object.assign({
       nav_hub: 'Mod Hub',
       nav_focus: 'Focus Studio',
       nav_gfx: 'GFX & GUI',
@@ -17,8 +18,8 @@
       mode_simple: 'Semplice',
       mode_adv: 'Avanzata',
       btn_tour: 'Guida',
-    },
-    en: {
+    }, _builtin.it || {}),
+    en: Object.assign({
       nav_hub: 'Mod Hub',
       nav_focus: 'Focus Studio',
       nav_gfx: 'GFX & GUI',
@@ -30,7 +31,7 @@
       mode_simple: 'Simple',
       mode_adv: 'Advanced',
       btn_tour: 'Guide',
-    }
+    }, _builtin.en || {})
   };
 
   function createDemoProject() {
