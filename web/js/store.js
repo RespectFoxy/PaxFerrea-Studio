@@ -125,6 +125,15 @@
 
     save: function () {
       try {
+        const nextJson = JSON.stringify(this.project);
+        if (!this._inHistoryOp && !this._fromRemotePull) {
+          if (this.history.current && nextJson !== this.history.current) {
+            this.history.past.push(this.history.current);
+            if (this.history.past.length > 60) this.history.past.shift();
+            this.history.future = [];
+          }
+          this.history.current = nextJson;
+        }
         localStorage.setItem(STORAGE_KEY, JSON.stringify({ prefs: this.prefs, project: this.project }));
       } catch (e) {}
       if (this.updateHistoryButtons) this.updateHistoryButtons();
@@ -133,23 +142,30 @@
       }
     },
 
-    history: { past: [], future: [], baseline: null },
+    history: { past: [], future: [], baseline: null, current: null },
 
     captureBaseline: function () {
       try {
-        this.history.baseline = JSON.parse(JSON.stringify(this.project));
+        const snap = JSON.stringify(this.project);
+        this.history.baseline = JSON.parse(snap);
+        this.history.current = snap;
+        this.history.past = [];
+        this.history.future = [];
       } catch (e) {}
+      if (this.updateHistoryButtons) this.updateHistoryButtons();
     },
 
     snapshot: function () {
       try {
         const cur = JSON.stringify(this.project);
-        const past = this.history.past;
-        if (past.length && past[past.length - 1] === cur) return;
-        past.push(cur);
-        if (past.length > 50) past.shift();
-        this.history.future = [];
-        this.updateHistoryButtons();
+        if (!this.history.current) { this.history.current = cur; return; }
+        if (this.history.current !== cur) {
+          this.history.past.push(this.history.current);
+          if (this.history.past.length > 60) this.history.past.shift();
+          this.history.future = [];
+          this.history.current = cur;
+          this.updateHistoryButtons();
+        }
       } catch (e) {}
     },
 
@@ -176,29 +192,43 @@
       if (this.currentView === 'map' && typeof window.pfMapUndo === 'function') {
         window.pfMapUndo(); return;
       }
-      if (!this.history.past.length) return this.toast('Nessuna modifica da annullare.', 'err');
+      if (!this.history.past.length) return this.toast(this.prefs.lang === 'en' ? 'Nothing to undo.' : 'Nessuna modifica da annullare.', 'err');
+      this._inHistoryOp = true;
       try {
         this.history.future.push(JSON.stringify(this.project));
-        this.project = JSON.parse(this.history.past.pop());
+        const prev = this.history.past.pop();
+        this.project = JSON.parse(prev);
+        this.history.current = prev;
+        if (Array.isArray(this.project.focuses) && this.project.focuses.length && !this.project.focuses.some(f => f.id === this.selectedFocusId)) {
+          this.selectedFocusId = this.project.focuses[0].id;
+        }
         this.save();
         this.applyPrefs();
         const nav = document.querySelector('.nav-item.active');
         if (nav) nav.click();
-        this.toast('↶ Annullato (Ctrl+Z)', 'ok');
+        this.toast(this.prefs.lang === 'en' ? 'Undone (Ctrl+Z)' : '↶ Annullato (Ctrl+Z)', 'ok');
       } catch (e) {}
+      finally { this._inHistoryOp = false; this.updateHistoryButtons(); }
     },
 
     redo: function () {
-      if (!this.history.future.length) return this.toast('Nessuna modifica da ripristinare.', 'err');
+      if (!this.history.future.length) return this.toast(this.prefs.lang === 'en' ? 'Nothing to redo.' : 'Nessuna modifica da ripristinare.', 'err');
+      this._inHistoryOp = true;
       try {
         this.history.past.push(JSON.stringify(this.project));
-        this.project = JSON.parse(this.history.future.pop());
+        const next = this.history.future.pop();
+        this.project = JSON.parse(next);
+        this.history.current = next;
+        if (Array.isArray(this.project.focuses) && this.project.focuses.length && !this.project.focuses.some(f => f.id === this.selectedFocusId)) {
+          this.selectedFocusId = this.project.focuses[0].id;
+        }
         this.save();
         this.applyPrefs();
         const nav = document.querySelector('.nav-item.active');
         if (nav) nav.click();
-        this.toast('↷ Ripristinato (Ctrl+Y)', 'ok');
+        this.toast(this.prefs.lang === 'en' ? 'Redone (Ctrl+Y)' : '↷ Ripristinato (Ctrl+Y)', 'ok');
       } catch (e) {}
+      finally { this._inHistoryOp = false; this.updateHistoryButtons(); }
     },
 
     resetSection: function (view) {

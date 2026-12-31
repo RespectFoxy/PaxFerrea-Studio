@@ -1,5 +1,12 @@
 # Changelog — Pax Ferrea Studio
 
+## v6.5.1 — 2026-12-31 (Universal Automatic Undo / Redo Engine Fix)
+### 🇮🇹 Novità principali (Italiano)
+- **Fix definitivo Undo / Redo (`Indietro` / `Avanti` / `Ctrl+Z` / `Ctrl+Y`):** ogni singolo salvataggio (`PFS.save()`) in **Focus Studio, Nazione, Leader, Partiti, Eventi, Decisioni, Note AI e Localizzazione** ora registra automaticamente lo stato nello storico (fino a 60 passi), senza mai lasciare vuoti gli stack di annullamento/ripristino.
+
+### 🇬🇧 What's New (English UK)
+- **Universal Undo / Redo fix (`Undo` / `Redo` / `Ctrl+Z` / `Ctrl+Y`):** every `PFS.save()` across **Focus Studio, Nation, Leaders, Parties, Events, Decisions, Dev Notes, and Localisation** now automatically records history snapshots (up to 60 steps), fixing empty Undo/Redo stacks across the entire app.
+
 ## v6.5.0 — 2026-12-31 (Private Link-Only Invites, Editable Invite Instructions & Final Focus Crispness Fix)
 ### 🇮🇹 Novità principali (Italiano)
 - **Privacy & Inviti solo tramite link privato:** rimosso qualsiasi nome di cartella preimpostato dal codice (`My_Shared_HOI4_Mod`). Chi scarica Pax Ferrea Studio da GitHub **non ha alcun accesso automatico** alle tue mod su Drive.
