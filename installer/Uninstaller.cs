@@ -14,7 +14,7 @@ using Microsoft.Win32;
 [assembly: AssemblyCompany("RespectFoxy & AntiGravity")]
 [assembly: AssemblyProduct("Pax Ferrea Studio")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 RespectFoxy & AntiGravity — MIT License")]
-[assembly: AssemblyVersion("3.3.1.0")]
+[assembly: AssemblyVersion("3.4.0.0")]
 
 namespace PaxFerreaUninstaller
 {

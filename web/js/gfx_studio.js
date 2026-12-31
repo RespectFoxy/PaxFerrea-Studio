@@ -85,11 +85,12 @@
           <div class="gui-menu-grid">
             ${groups[cat].slice(0, 24).map(f => `
               <button class="gui-menu-card gm-open" data-p="${PFS.escapeHtml(f.path)}">
-                <div style="display:flex;justify-content:space-between;align-items:center">
-                  <strong>${PFS.escapeHtml(f.name)}</strong>
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+                  <strong>${PFS.escapeHtml(f.icon || '🪟')} ${PFS.escapeHtml(f.friendly_name || f.name)}</strong>
                   <span class="pill pill-subtle">${f.source}</span>
                 </div>
                 <p>${PFS.escapeHtml(f.desc || 'Schermata interfaccia HOI4.')}</p>
+                <small style="color:var(--text-dim);font-family:var(--font-mono);font-size:0.68rem">${PFS.escapeHtml(f.name)}</small>
               </button>
             `).join('')}
           </div>
@@ -109,7 +110,11 @@
       drawMenu();
       return;
     }
-    root.innerHTML = `<div style="margin-bottom:8px"><button class="btn btn-sm" id="gm-back">← Torna al Menu Schermate GUI</button> <span class="pill pill-subtle">${PFS.escapeHtml(guiState.docName)}</span></div><div id="gui-ed-host"></div>`;
+    const curMeta = guiState.files.find(x => x.path === guiState.docPath) || { icon: '🪟', friendly_name: guiState.docName, name: guiState.docName };
+    root.innerHTML = `<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap">
+      <button class="btn btn-sm" id="gm-back">🧭 Cambia Schermata: <strong>${PFS.escapeHtml(curMeta.icon || '🪟')} ${PFS.escapeHtml(curMeta.friendly_name || guiState.docName)}</strong> ▾</button>
+      <span class="pill pill-subtle" style="font-family:var(--font-mono)">${PFS.escapeHtml(guiState.docName)}</span>
+    </div><div id="gui-ed-host"></div>`;
     document.getElementById('gm-back').onclick = () => { guiState.docPath = ''; window.renderGuiView(root); };
     renderGuiEditor(document.getElementById('gui-ed-host'));
   };

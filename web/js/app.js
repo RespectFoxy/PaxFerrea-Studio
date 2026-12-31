@@ -366,6 +366,7 @@
     document.getElementById('btn-collapse-sidebar').onclick = () => document.getElementById('app').classList.toggle('collapsed');
     document.getElementById('btn-active-nation').onclick = () => window.openNationPicker();
     document.getElementById('btn-topbar-nation').onclick = () => window.openNationPicker();
+    document.getElementById('btn-topbar-export').onclick = () => openApplyPlanModal();
     document.getElementById('btn-guide-drawer').onclick = () => window.openGuideForView(PFS.currentView);
     document.getElementById('btn-close-guide').onclick = () => document.getElementById('guide-drawer').classList.remove('open');
     document.getElementById('btn-start-tour').onclick = () => window.startTour();

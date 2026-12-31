@@ -304,10 +304,10 @@
         if (!res.ok || !res.trees || !res.trees.length) return PFS.toast('Nessun focus_tree trovato.', 'err');
         const tr = res.trees[0];
         p.treeId = tr.id;
-        p.focuses = (tr.focuses || []).slice(0, 80).map(f => ({
-          id: f.id, title: f.id.replace(/_/g, ' '), desc: '',
+        p.focuses = (tr.focuses || []).map(f => ({
+          id: f.id, title: f.title || f.id.replace(/_/g, ' '), desc: f.desc || '',
           icon: '⭐', sprite: f.icon, x: f.x, y: f.y, cost: f.cost,
-          prerequisites: (f.prerequisites || []).map(g => g[0]).filter(Boolean),
+          prerequisites: (f.prerequisites || []).map(g => Array.isArray(g) ? g[0] : g).filter(Boolean),
           mutually_exclusive: f.mutually_exclusive || [],
           reward: (f.completion_reward || '').trim(), available: (f.available || '').trim()
         }));

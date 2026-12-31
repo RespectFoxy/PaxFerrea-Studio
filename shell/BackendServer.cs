@@ -30,7 +30,7 @@ namespace PaxFerreaStudio
         private Dictionary<string, Dictionary<string, object>> _spriteIndex = null;
         private Dictionary<string, string> _locCache = null;
 
-        public string AppVersion = "3.3.1";
+        public string AppVersion = "3.4.0";
         public string Repo = "RespectFoxy/PaxFerrea-Studio";
         public string ModPath = "";
         public string VanillaPath = "";
@@ -676,6 +676,12 @@ namespace PaxFerreaStudio
                 return;
             }
 
+            if (path == "/api/gfx/convert-flag" && req.HttpMethod == "POST")
+            {
+                WriteJson(resp, ConvertAndSaveFlag(ReadJsonBody(req)), 200);
+                return;
+            }
+
             if ((path == "/api/gfx/export-icon" || path == "/api/gfx/adapt") && req.HttpMethod == "POST")
             {
                 Dictionary<string, object> body = ReadJsonBody(req);
@@ -964,27 +970,127 @@ namespace PaxFerreaStudio
             return new Dictionary<string, object> { { "ok", true }, { "files", items } };
         }
 
-        private static void ClassifyGui(string fileName, out string category, out string desc)
+        private Dictionary<string, object> ConvertAndSaveFlag(Dictionary<string, object> body)
+        {
+            string dataUrl = body.ContainsKey("data_url") ? Convert.ToString(body["data_url"]) : "";
+            string tag = body.ContainsKey("tag") ? Convert.ToString(body["tag"]).Trim().ToUpperInvariant() : "NEW";
+            string ideology = body.ContainsKey("ideology") ? Convert.ToString(body["ideology"]).Trim().ToLowerInvariant() : "neutrality";
+            if (tag.Length > 3) tag = tag.Substring(0, 3);
+            if (string.IsNullOrEmpty(ModPath) || !Directory.Exists(ModPath))
+                return new Dictionary<string, object> { { "ok", false }, { "error", "Seleziona o crea prima una Mod nel Mod Hub." } };
+            if (IsProtectedReadOnlyPath(ModPath, VanillaPath))
+                return new Dictionary<string, object> { { "ok", false }, { "error", "BLOCCATO: impossibile scrivere in Vanilla/Workshop." } };
+            int comma = dataUrl.IndexOf(',');
+            if (comma < 0)
+                return new Dictionary<string, object> { { "ok", false }, { "error", "Immagine non valida." } };
+
+            byte[] rawPng = Convert.FromBase64String(dataUrl.Substring(comma + 1));
+            List<string> written = new List<string>();
+            int[] ws = new int[] { 82, 41, 10 };
+            int[] hs = new int[] { 52, 26, 7 };
+            string[] subs = new string[] { "", "medium", "small" };
+            using (MemoryStream ms = new MemoryStream(rawPng))
+            using (Bitmap src = new Bitmap(ms))
+            {
+                for (int i = 0; i < 3; i++)
+                {
+                    string dir = string.IsNullOrEmpty(subs[i]) ? Path.Combine(ModPath, "gfx", "flags") : Path.Combine(ModPath, "gfx", "flags", subs[i]);
+                    Directory.CreateDirectory(dir);
+                    using (Bitmap bmp = new Bitmap(ws[i], hs[i], PixelFormat.Format32bppArgb))
+                    {
+                        using (Graphics g = Graphics.FromImage(bmp))
+                        {
+                            g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                            g.SmoothingMode = SmoothingMode.HighQuality;
+                            g.DrawImage(src, 0, 0, ws[i], hs[i]);
+                        }
+                        string p1 = Path.Combine(dir, tag + ".tga");
+                        ImageCodec.SaveTga32(bmp, p1);
+                        written.Add(MakeRel(p1, ModPath));
+                        if (!string.IsNullOrEmpty(ideology))
+                        {
+                            string p2 = Path.Combine(dir, tag + "_" + ideology + ".tga");
+                            ImageCodec.SaveTga32(bmp, p2);
+                            written.Add(MakeRel(p2, ModPath));
+                        }
+                    }
+                }
+            }
+            string relMain = "gfx/flags/" + tag + ".tga";
+            return new Dictionary<string, object>
+            {
+                { "ok", true },
+                { "files", written },
+                { "flag_url", "/api/gfx/image?rel=" + Uri.EscapeDataString(relMain) + "&t=" + DateTime.UtcNow.Ticks }
+            };
+        }
+
+        private string ResolveFlagUrl(string tag, string rulingIdeology)
+        {
+            string[] candidates = new string[]
+            {
+                "gfx/flags/" + tag + "_" + rulingIdeology + ".tga",
+                "gfx/flags/" + tag + ".tga",
+                "gfx/flags/" + tag + "_democratic.tga",
+                "gfx/flags/" + tag + "_fascism.tga",
+                "gfx/flags/" + tag + "_communism.tga",
+                "gfx/flags/" + tag + "_neutrality.tga"
+            };
+            for (int i = 0; i < candidates.Length; i++)
+            {
+                if (!string.IsNullOrEmpty(ResolveAssetPath("", candidates[i])))
+                    return "/api/gfx/image?rel=" + Uri.EscapeDataString(candidates[i]);
+            }
+            string[] roots = new string[] { ModPath, VanillaPath };
+            for (int r = 0; r < roots.Length; r++)
+            {
+                if (string.IsNullOrEmpty(roots[r])) continue;
+                string fdir = Path.Combine(roots[r], "gfx", "flags");
+                if (!Directory.Exists(fdir)) continue;
+                try
+                {
+                    string[] hits = Directory.GetFiles(fdir, tag + "_*.tga");
+                    if (hits.Length > 0)
+                        return "/api/gfx/image?rel=" + Uri.EscapeDataString("gfx/flags/" + Path.GetFileName(hits[0]));
+                }
+                catch { }
+            }
+            return "";
+        }
+
+        private static void ClassifyGui(string fileName, out string category, out string friendlyName, out string icon, out string desc)
         {
             string f = (fileName ?? "").ToLowerInvariant();
-            if (f.Contains("politic") || f.Contains("government") || f.Contains("ideolog") || f.Contains("cabinet") || f.Contains("faction") || f.Contains("diet") || f.Contains("parliament"))
-            { category = "Politica"; desc = "Pannello politica, governo, partiti, leader e spiriti nazionali."; }
-            else if (f.Contains("topbar") || f.Contains("hud") || f.Contains("alert") || f.Contains("minimap") || f.Contains("speed"))
-            { category = "Topbar & HUD"; desc = "Barra superiore, orologio, risorse, alert e HUD di gioco."; }
+            if (f.Contains("countrypoliticsview"))
+            { category = "Politica"; friendlyName = "Pannello Politica & Governo"; icon = "🏛"; desc = "Leader, partiti, grafico ideologie, leggi e spiriti nazionali."; }
+            else if (f.Contains("politic") || f.Contains("government") || f.Contains("ideolog") || f.Contains("cabinet") || f.Contains("faction") || f.Contains("diet") || f.Contains("parliament"))
+            { category = "Politica"; friendlyName = PrettyGuiName(fileName); icon = "⚖"; desc = "Sotto-schermata politica, governo, partiti o parlamento."; }
+            else if (f.Contains("topbar"))
+            { category = "Topbar & HUD"; friendlyName = "Barra Superiore (Topbar)"; icon = "📊"; desc = "Barra superiore con bandiera, PP, stabilità, guerra e fabbriche."; }
+            else if (f.Contains("hud") || f.Contains("alert") || f.Contains("minimap") || f.Contains("speed"))
+            { category = "Topbar & HUD"; friendlyName = PrettyGuiName(fileName); icon = "🧭"; desc = "Controlli HUD, notifiche, minimappa o velocità di gioco."; }
             else if (f.Contains("decision"))
-            { category = "Decisioni"; desc = "Categorie, schede e pulsanti delle decisioni nazionali."; }
+            { category = "Decisioni"; friendlyName = "Decisioni Nazionali"; icon = "📜"; desc = "Categorie, schede e pulsanti delle decisioni nazionali."; }
             else if (f.Contains("nationalfocus") || f.Contains("focus"))
-            { category = "Focus Tree"; desc = "Finestra, card e layout dell'albero dei focus nazionali."; }
+            { category = "Focus Tree"; friendlyName = "Albero dei Focus Nazionali"; icon = "🌳"; desc = "Finestra, card e layout dell'albero dei focus."; }
             else if (f.Contains("tech") || f.Contains("research") || f.Contains("doctrine") || f.Contains("mio"))
-            { category = "Ricerca & Tech"; desc = "Alberi tecnologici, slot di ricerca, dottrine e MIO."; }
+            { category = "Ricerca & Tech"; friendlyName = PrettyGuiName(fileName); icon = "🔬"; desc = "Alberi tecnologici, slot di ricerca, dottrine e MIO."; }
             else if (f.Contains("event") || f.Contains("popup") || f.Contains("news"))
-            { category = "Eventi"; desc = "Finestre eventi nazionali, giornali e popup di scelta."; }
+            { category = "Eventi"; friendlyName = PrettyGuiName(fileName); icon = "📰"; desc = "Finestre eventi nazionali, giornali e popup di scelta."; }
             else if (f.Contains("frontend") || f.Contains("mainmenu") || f.Contains("load_screen") || f.Contains("lobby") || f.Contains("select"))
-            { category = "Menu Principale"; desc = "Schermata iniziale, selezione nazione e caricamento."; }
+            { category = "Menu Principale"; friendlyName = PrettyGuiName(fileName); icon = "🌍"; desc = "Schermata iniziale, selezione nazione e caricamento."; }
             else if (f.Contains("diploma") || f.Contains("war") || f.Contains("peace") || f.Contains("intel") || f.Contains("spy") || f.Contains("agency"))
-            { category = "Diplomazia & Guerra"; desc = "Diplomazia, guerre, conferenze di pace e spionaggio."; }
+            { category = "Diplomazia & Guerra"; friendlyName = PrettyGuiName(fileName); icon = "⚔"; desc = "Diplomazia, guerre, conferenze di pace e spionaggio."; }
             else
-            { category = "Altro"; desc = "Finestra o componente dell'interfaccia di gioco."; }
+            { category = "Altro"; friendlyName = PrettyGuiName(fileName); icon = "🪟"; desc = "Finestra o componente dell'interfaccia di gioco."; }
+        }
+
+        private static string PrettyGuiName(string fileName)
+        {
+            string s = Path.GetFileNameWithoutExtension(fileName ?? "");
+            s = s.Replace("_", " ").Replace("country", "").Replace("view", " ").Trim();
+            if (s.Length == 0) return fileName;
+            return char.ToUpperInvariant(s[0]) + s.Substring(1);
         }
 
         private static void AddGuiFilesFrom(List<Dictionary<string, object>> items, string dir, string source)
@@ -995,11 +1101,13 @@ namespace PaxFerreaStudio
             for (int i = 0; i < files.Length && items.Count < 400; i++)
             {
                 string fn = Path.GetFileName(files[i]);
-                string cat, desc;
-                ClassifyGui(fn, out cat, out desc);
+                string cat, friendly, icon, desc;
+                ClassifyGui(fn, out cat, out friendly, out icon, out desc);
                 items.Add(new Dictionary<string, object>
                 {
                     { "name", fn },
+                    { "friendly_name", friendly },
+                    { "icon", icon },
                     { "path", files[i] },
                     { "source", source },
                     { "category", cat },
@@ -1112,9 +1220,7 @@ namespace PaxFerreaStudio
                 string name = fn;
                 int dash = fn.IndexOf('-');
                 if (dash >= 0 && dash + 1 < fn.Length) name = fn.Substring(dash + 1).Trim();
-                string flagRel = "gfx/flags/" + tag + ".tga";
-                string fp = ResolveAssetPath("", flagRel);
-                string flagUrl = !string.IsNullOrEmpty(fp) ? "/api/gfx/image?rel=" + Uri.EscapeDataString(flagRel) : "";
+                string flagUrl = ResolveFlagUrl(tag, "neutrality");
                 list.Add(new Dictionary<string, object>
                 {
                     { "tag", tag },
@@ -1266,8 +1372,7 @@ namespace PaxFerreaStudio
                 }
             }
 
-            string flagRel = "gfx/flags/" + tag + ".tga";
-            string flagUrl = !string.IsNullOrEmpty(ResolveAssetPath("", flagRel)) ? "/api/gfx/image?rel=" + Uri.EscapeDataString(flagRel) : "";
+            string flagUrl = ResolveFlagUrl(tag, ruling);
 
             return new Dictionary<string, object>
             {

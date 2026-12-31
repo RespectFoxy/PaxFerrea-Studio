@@ -96,6 +96,13 @@
 
         <div style="display:flex;flex-direction:column;gap:14px">
           <div class="card">
+            <h3 style="margin:0 0 8px">🏳 Importa &amp; Converti Bandiera HOI4</h3>
+            <p style="font-size:0.78rem;color:var(--text-muted);margin:0 0 8px">Carica qualsiasi immagine (PNG/JPG/WebP). L'app verifica dimensioni/formato e crea i <strong>3 formati TGA 32-bit HOI4</strong> (82×52, 41×26, 10×7) nella tua Mod.</p>
+            <input id="fl-file" type="file" accept="image/*">
+            <div id="fl-diag" style="font-size:0.78rem;margin:8px 0;color:var(--text-muted)"></div>
+            <button class="btn btn-accent btn-sm hidden" id="fl-convert">✨ Converti &amp; Crea Bandiera nella Mod</button>
+          </div>
+          <div class="card">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
               <h3 style="margin:0">Spiriti Nazionali (${spirits.length})</h3>
               <button class="btn btn-accent btn-sm" id="sp-add">+ Spirito</button>
@@ -129,6 +136,38 @@
     `;
 
     document.getElementById('nt-switch').onclick = () => window.openNationPicker();
+    let pendingFlagDataUrl = '';
+    const flInput = document.getElementById('fl-file');
+    if (flInput) flInput.onchange = e => {
+      const f = e.target.files[0]; if (!f) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        pendingFlagDataUrl = ev.target.result;
+        const img = new Image();
+        img.onload = () => {
+          const okSize = (img.width === 82 && img.height === 52);
+          const diag = document.getElementById('fl-diag');
+          diag.innerHTML = okSize
+            ? `<span class="pill pill-ok">✓ ${img.width}×${img.height} conforme</span> — Premi Converti per salvare in TGA 32-bit.`
+            : `<span class="pill pill-warn">⚠ ${img.width}×${img.height} non è 82×52</span><br>💡 Consiglio: HOI4 richiede 3 file <strong>TGA 32-bit</strong> (82×52, 41×26, 10×7). Premi <strong>Converti &amp; Crea</strong> qui sotto.`;
+          document.getElementById('fl-convert').classList.remove('hidden');
+        };
+        img.src = pendingFlagDataUrl;
+      };
+      reader.readAsDataURL(f);
+    };
+    const flBtn = document.getElementById('fl-convert');
+    if (flBtn) flBtn.onclick = async () => {
+      if (!pendingFlagDataUrl) return;
+      const res = await fetch('/api/gfx/convert-flag', {
+        method: 'POST',
+        body: JSON.stringify({ data_url: pendingFlagDataUrl, tag: n.tag, ideology: n.rulingIdeology || 'neutrality' })
+      }).then(r => r.json());
+      if (res.ok) {
+        n.flagDataUrl = res.flag_url; PFS.save(); PFS.applyPrefs(); window.renderNationView(root);
+        PFS.toast(`Creati ${res.files.length} file bandiera TGA 32-bit nella Mod!`, 'ok');
+      } else PFS.toast(res.error || 'Errore conversione bandiera', 'err');
+    };
     const bind = (id, fn) => { const el = document.getElementById(id); if (el) el.oninput = () => { fn(el.value); PFS.save(); PFS.applyPrefs(); window.renderNationView(root); }; };
     bind('nt-tag', v => { n.tag = v.toUpperCase(); PFS.project.tag = n.tag; });
     bind('nt-cap', v => n.capital = parseInt(v, 10) || 1);
