@@ -315,8 +315,12 @@ namespace PaxFerreaStudio
                     Dictionary<string, object> f = new Dictionary<string, object>();
                     f["id"] = fn.GetString("id", "focus_" + j);
                     f["icon"] = fn.GetString("icon", "GFX_goal_generic_construct_civ_factory");
-                    f["x"] = fn.GetInt("x", j * 2);
-                    f["y"] = fn.GetInt("y", 0);
+                    int rx = fn.GetInt("x", 0);
+                    int ry = fn.GetInt("y", 0);
+                    f["raw_x"] = rx;
+                    f["raw_y"] = ry;
+                    f["x"] = rx;
+                    f["y"] = ry;
                     f["cost"] = fn.GetDouble("cost", 10.0);
                     f["relative_position_id"] = fn.GetString("relative_position_id", "");
 
@@ -351,10 +355,68 @@ namespace PaxFerreaStudio
                     f["available"] = fn.GetChild("available") != null ? SerializeChildren(fn.GetChild("available").Children, 0) : "";
                     focuses.Add(f);
                 }
+                ResolveFocusCoordinates(focuses);
                 tree["focuses"] = focuses;
                 trees.Add(tree);
             }
             return trees;
+        }
+
+        private static void ResolveFocusCoordinates(List<Dictionary<string, object>> focuses)
+        {
+            Dictionary<string, Dictionary<string, object>> byId = new Dictionary<string, Dictionary<string, object>>(StringComparer.OrdinalIgnoreCase);
+            for (int i = 0; i < focuses.Count; i++)
+            {
+                string id = Convert.ToString(focuses[i]["id"]);
+                if (!string.IsNullOrEmpty(id)) byId[id] = focuses[i];
+            }
+            Dictionary<string, int[]> resolved = new Dictionary<string, int[]>(StringComparer.OrdinalIgnoreCase);
+            for (int i = 0; i < focuses.Count; i++)
+            {
+                int[] xy = ResolveOne(focuses[i], byId, resolved, new HashSet<string>(StringComparer.OrdinalIgnoreCase));
+                focuses[i]["x"] = xy[0];
+                focuses[i]["y"] = xy[1];
+            }
+            if (focuses.Count == 0) return;
+            int minX = int.MaxValue, minY = int.MaxValue;
+            for (int i = 0; i < focuses.Count; i++)
+            {
+                int x = Convert.ToInt32(focuses[i]["x"]);
+                int y = Convert.ToInt32(focuses[i]["y"]);
+                if (x < minX) minX = x;
+                if (y < minY) minY = y;
+            }
+            if (minX < 0 || minY < 0)
+            {
+                int sx = minX < 0 ? -minX : 0;
+                int sy = minY < 0 ? -minY : 0;
+                for (int i = 0; i < focuses.Count; i++)
+                {
+                    focuses[i]["x"] = Convert.ToInt32(focuses[i]["x"]) + sx;
+                    focuses[i]["y"] = Convert.ToInt32(focuses[i]["y"]) + sy;
+                }
+            }
+        }
+
+        private static int[] ResolveOne(Dictionary<string, object> f, Dictionary<string, Dictionary<string, object>> byId, Dictionary<string, int[]> memo, HashSet<string> visiting)
+        {
+            string id = Convert.ToString(f["id"]);
+            if (memo.ContainsKey(id)) return memo[id];
+            int rx = Convert.ToInt32(f["raw_x"]);
+            int ry = Convert.ToInt32(f["raw_y"]);
+            string rel = Convert.ToString(f["relative_position_id"]);
+            if (!string.IsNullOrEmpty(rel) && byId.ContainsKey(rel) && !visiting.Contains(rel))
+            {
+                visiting.Add(id);
+                int[] pxy = ResolveOne(byId[rel], byId, memo, visiting);
+                visiting.Remove(id);
+                int[] res = new int[] { rx + pxy[0], ry + pxy[1] };
+                memo[id] = res;
+                return res;
+            }
+            int[] baseXy = new int[] { rx, ry };
+            memo[id] = baseXy;
+            return baseXy;
         }
 
         public static List<Dictionary<string, object>> ParseGuiElements(string text)

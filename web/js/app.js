@@ -155,7 +155,9 @@
           `).join('')}
         </div>
         <div id="ap-prev" class="code-box" style="max-height:170px">${plan[0] ? PFS.escapeHtml(plan[0].content) : ''}</div>
-        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px">
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;flex-wrap:wrap">
+          <button class="btn" id="ap-ai-md">🤖 Guida Modder &amp; AI (.md)</button>
+          <div style="flex:1"></div>
           <button class="btn" id="ap-cancel">Annulla</button>
           <button class="btn btn-accent" id="ap-write">✓ Scrivi ${plan.length} file nella Mod (con Backup)</button>
         </div>
@@ -165,6 +167,7 @@
     const close = () => modal.remove();
     modal.querySelector('#ap-close').onclick = close;
     modal.querySelector('#ap-cancel').onclick = close;
+    modal.querySelector('#ap-ai-md').onclick = () => PFS.downloadAiModderGuide();
     modal.querySelectorAll('.ap-item').forEach(b => b.onclick = () => { modal.querySelector('#ap-prev').textContent = plan[b.dataset.i].content; });
     modal.querySelector('#ap-write').onclick = async () => {
       const files = {};

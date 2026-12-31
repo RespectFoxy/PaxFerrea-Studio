@@ -218,6 +218,7 @@
                 </select>
               </div>
               <div class="field"><label>Sprite GFX</label><input id="fc-sprite" type="text" value="${PFS.escapeHtml(sel.sprite || '')}"></div>
+              <div class="field"><label>📝 Note per Modder / AI (esportate nel file .md)</label><textarea id="fc-ainote" rows="2" placeholder="Spiega a parole cosa vuoi che faccia questo focus...">${PFS.escapeHtml(sel.aiNote || '')}</textarea></div>
               <div class="field"><label>Fallback Emoji</label>
                 <div style="display:flex;flex-wrap:wrap;gap:4px">
                   ${EMOJIS.map(e => `<button class="icon-btn fc-emoji" data-e="${e}" style="width:28px;height:28px;${sel.icon===e?'border-color:var(--accent);background:var(--accent-soft)':''}">${e}</button>`).join('')}
@@ -232,23 +233,50 @@
               <label style="display:flex;gap:8px;align-items:center;font-size:0.8rem;margin-top:6px"><input type="checkbox" id="fc-cap" ${sel.available_if_capitulated?'checked':''}> available_if_capitulated</label>
               <label style="display:flex;gap:8px;align-items:center;font-size:0.8rem;margin-top:4px"><input type="checkbox" id="fc-cont" ${sel.continue_if_invalid?'checked':''}> continue_if_invalid</label>
             ` : inspTab === 'effects' ? `
-              <div class="field"><label>Effetti rapidi HOI4</label>
-                <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px">
-                  <button class="btn btn-sm fc-qrew" data-r="add_political_power = 100">+100 PP</button>
-                  <button class="btn btn-sm fc-qrew" data-r="add_stability = 0.05">+5% Stab</button>
-                  <button class="btn btn-sm fc-qrew" data-r="add_war_support = 0.05">+5% War</button>
-                  <button class="btn btn-sm fc-qrew" data-r="add_manpower = 50000">+50k MP</button>
-                  <button class="btn btn-sm fc-qrew" data-r="army_experience = 25">+25 Army XP</button>
-                  <button class="btn btn-sm fc-qrew" data-r="navy_experience = 25">+25 Navy XP</button>
-                  <button class="btn btn-sm fc-qrew" data-r="air_experience = 25">+25 Air XP</button>
-                  <button class="btn btn-sm fc-qrew" data-r="add_ideas = IDEA_ID">+Spirito</button>
-                  <button class="btn btn-sm fc-qrew" data-r="country_event = { id = event.1 days = 1 }">+Evento</button>
-                </div>
-                <textarea id="fc-rew" rows="7">${PFS.escapeHtml(sel.reward || '')}</textarea>
+              <div class="field">
+                <label style="display:flex;justify-content:space-between;align-items:center">
+                  <span>Builder Visuale (senza codice)</span>
+                  <button class="btn btn-sm" id="fc-toggle-code">${sel.manualCode ? '✨ Torna al Visuale' : '💻 Codice Manuale'}</button>
+                </label>
+                ${sel.manualCode ? `
+                  <textarea id="fc-rew" rows="8">${PFS.escapeHtml(sel.reward || '')}</textarea>
+                ` : `
+                  <div style="display:flex;gap:5px;margin-bottom:8px">
+                    <select id="ef-new-type" style="flex:1">
+                      <option value="pp">⚖ Potere Politico (PP)</option>
+                      <option value="stab">🏛 Stabilità (%)</option>
+                      <option value="war">⚔ Supporto Bellico (%)</option>
+                      <option value="manpower">👥 Manpower</option>
+                      <option value="civ_factory">🏭 Fabbrica Civile</option>
+                      <option value="mil_factory">🏭 Fabbrica Militare</option>
+                      <option value="army_xp">🎖 Army XP</option>
+                      <option value="add_idea">✨ Aggiungi Spirito</option>
+                      <option value="remove_idea">🗑 Rimuovi Spirito</option>
+                      <option value="event">📰 Scatena Evento</option>
+                      <option value="flag">🚩 Imposta Flag</option>
+                      <option value="other">🧩 Altro (richiesta libera per AI/Modder)</option>
+                    </select>
+                    <button class="btn btn-accent btn-sm" id="ef-add">＋</button>
+                  </div>
+                  <div id="ef-list" style="display:flex;flex-direction:column;gap:5px;max-height:220px;overflow-y:auto">
+                    ${(sel.effects || []).map((ef, i) => `
+                      <div style="display:flex;gap:4px;align-items:center;background:var(--bg-0);padding:5px;border-radius:6px;border:1px solid var(--border)">
+                        <span style="font-size:0.74rem;width:64px;color:var(--accent-2);font-weight:700">${PFS.escapeHtml(ef.type)}</span>
+                        ${['add_idea','remove_idea','event','flag','other'].includes(ef.type)
+                          ? `<input class="ef-val-t" data-i="${i}" type="text" value="${PFS.escapeHtml(ef.type==='other'?(ef.note||''):(ef.target||''))}" placeholder="${ef.type==='other'?'Descrivi cosa fare...':'ID...'}" style="flex:1;padding:4px 6px;font-size:0.78rem">`
+                          : `<input class="ef-val-n" data-i="${i}" type="number" value="${ef.value!=null?ef.value:0}" style="flex:1;padding:4px 6px;font-size:0.78rem">`}
+                        <button class="icon-btn ef-del" data-i="${i}" style="width:24px;height:24px;font-size:0.7rem">✕</button>
+                      </div>
+                    `).join('') || '<div style="font-size:0.76rem;color:var(--text-dim)">Nessun effetto visuale aggiunto. Scegli sopra e premi ＋</div>'}
+                  </div>
+                `}
               </div>
             ` : `
-              <div class="code-box" style="max-height:260px">${PFS.escapeHtml(buildFocusCode(sel))}</div>
-              <button class="btn btn-accent btn-sm" id="fc-copy-code" style="margin-top:8px;width:100%">📋 Copia codice Focus</button>
+              <div class="code-box" style="max-height:220px">${PFS.escapeHtml(buildFocusCode(sel))}</div>
+              <div style="display:flex;gap:6px;margin-top:8px">
+                <button class="btn btn-accent btn-sm" id="fc-copy-code" style="flex:1">📋 Copia Codice</button>
+                <button class="btn btn-sm" id="fc-ai-md" style="flex:1">🤖 Guida AI (.md)</button>
+              </div>
             `}
           </div>
           ` : ''}
@@ -362,6 +390,19 @@
       bind('fc-bypass', v => sel.bypass = v);
       bind('fc-ai', v => sel.ai_factor = parseInt(v, 10) || 10);
       bind('fc-rel', v => sel.relative_position_id = v);
+      bind('fc-ainote', v => sel.aiNote = v);
+      const tc = document.getElementById('fc-toggle-code'); if (tc) tc.onclick = () => { sel.manualCode = !sel.manualCode; PFS.save(); window.renderFocusView(root); };
+      const efAdd = document.getElementById('ef-add'); if (efAdd) efAdd.onclick = () => {
+        const tp = document.getElementById('ef-new-type').value;
+        sel.effects = sel.effects || [];
+        sel.effects.push({ type: tp, value: (tp==='stab'||tp==='war'?5:tp==='manpower'?50000:tp==='pp'?50:1), target: '', note: '' });
+        sel.reward = PFS.effectsToClausewitz(sel.effects);
+        PFS.save(); window.renderFocusView(root);
+      };
+      root.querySelectorAll('.ef-val-n').forEach(el => el.onchange = () => { sel.effects[el.dataset.i].value = parseFloat(el.value) || 0; sel.reward = PFS.effectsToClausewitz(sel.effects); PFS.save(); });
+      root.querySelectorAll('.ef-val-t').forEach(el => el.onchange = () => { const ef = sel.effects[el.dataset.i]; if (ef.type === 'other') ef.note = el.value; else ef.target = el.value; sel.reward = PFS.effectsToClausewitz(sel.effects); PFS.save(); });
+      root.querySelectorAll('.ef-del').forEach(el => el.onclick = () => { sel.effects.splice(parseInt(el.dataset.i, 10), 1); sel.reward = PFS.effectsToClausewitz(sel.effects); PFS.save(); window.renderFocusView(root); });
+      const aiMd = document.getElementById('fc-ai-md'); if (aiMd) aiMd.onclick = () => PFS.downloadAiModderGuide();
       const cap = document.getElementById('fc-cap'); if (cap) cap.onchange = () => { sel.available_if_capitulated = cap.checked; PFS.save(); };
       const cont = document.getElementById('fc-cont'); if (cont) cont.onchange = () => { sel.continue_if_invalid = cont.checked; PFS.save(); };
       const cpy = document.getElementById('fc-copy-code'); if (cpy) cpy.onclick = () => { navigator.clipboard.writeText(buildFocusCode(sel)); PFS.toast('Codice copiato!', 'ok'); };

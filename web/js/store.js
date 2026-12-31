@@ -354,6 +354,75 @@
       this.toast('Progetto esportato in .pfstudio.json', 'ok');
     },
 
+    effectsToClausewitz: function (effects) {
+      if (!effects || !effects.length) return '';
+      const lines = [];
+      effects.forEach(ef => {
+        const v = ef.value != null ? ef.value : 0;
+        const t = ef.target || '';
+        if (ef.type === 'pp') lines.push(`add_political_power = ${v}`);
+        else if (ef.type === 'stab') lines.push(`add_stability = ${(parseFloat(v) / 100).toFixed(2)}`);
+        else if (ef.type === 'war') lines.push(`add_war_support = ${(parseFloat(v) / 100).toFixed(2)}`);
+        else if (ef.type === 'manpower') lines.push(`add_manpower = ${v}`);
+        else if (ef.type === 'civ_factory') lines.push(`random_owned_controlled_state = { add_building_construction = { type = industrial_complex level = ${v} instant_build = yes } }`);
+        else if (ef.type === 'mil_factory') lines.push(`random_owned_controlled_state = { add_building_construction = { type = arms_factory level = ${v} instant_build = yes } }`);
+        else if (ef.type === 'add_idea') lines.push(`add_ideas = ${t || 'IDEA_ID'}`);
+        else if (ef.type === 'remove_idea') lines.push(`remove_ideas = ${t || 'IDEA_ID'}`);
+        else if (ef.type === 'event') lines.push(`country_event = { id = ${t || 'event.1'} days = 1 }`);
+        else if (ef.type === 'flag') lines.push(`set_country_flag = ${t || 'my_flag'}`);
+        else if (ef.type === 'army_xp') lines.push(`army_experience = ${v}`);
+        else if (ef.type === 'other') lines.push(`# TODO (Richiesta Utente): ${(ef.note || t || v || '').replace(/\n/g, ' ')}`);
+      });
+      return lines.join('\n');
+    },
+
+    generateAiModderGuideMd: function () {
+      const p = this.project;
+      const n = p.nation || {};
+      const lines = [];
+      lines.push(`# Guida per Modder & AI — [${n.tag || p.tag}] ${n.name || p.name}`);
+      lines.push(`> Generata automaticamente da **Pax Ferrea Studio** (RespectFoxy & AntiGravity)`);
+      lines.push('');
+      lines.push('## Istruzioni per l\'AI / Modder');
+      lines.push('Implementa esattamente i focus, gli effetti, gli eventi e le note richieste qui sotto in script *Hearts of Iron IV* validi (UTF-8 senza BOM per `.txt`/`.gfx`, UTF-8 con BOM per `.yml`).');
+      lines.push('');
+      lines.push(`## Profilo Nazione: \`${n.tag || p.tag}\``);
+      lines.push(`- **Nome:** ${n.name || p.name}`);
+      lines.push(`- **Capitale (ID stato):** ${n.capital || 1}`);
+      lines.push(`- **Ideologia al governo:** ${n.rulingIdeology || 'neutrality'}`);
+      lines.push(`- **Origine file:** ${n.origin || 'mod'}`);
+      if (n.spirits && n.spirits.length) {
+        lines.push(`- **Spiriti Nazionali:** ${n.spirits.map(s => `\`${s.id}\` (${s.name})`).join(', ')}`);
+      }
+      lines.push('');
+      lines.push(`## Albero dei Focus (\`${p.treeId || 'focus_tree'}\` — ${(p.focuses || []).length} focus)`);
+      (p.focuses || []).forEach(f => {
+        lines.push(`### \`${f.id}\` — ${f.title || f.id}`);
+        lines.push(`- **Posizione:** (${f.x}, ${f.y}) · **Costo:** ${f.cost} (${f.cost * 7} giorni) · **GFX:** \`${f.sprite || ''}\``);
+        if (f.prerequisites && f.prerequisites.length) lines.push(`- **Prerequisiti:** ${f.prerequisites.map(x => `\`${x}\``).join(', ')}`);
+        if (f.mutually_exclusive && f.mutually_exclusive.length) lines.push(`- **Mutualmente esclusivi:** ${f.mutually_exclusive.map(x => `\`${x}\``).join(', ')}`);
+        if (f.desc) lines.push(`- **Descrizione:** ${f.desc}`);
+        if (f.effects && f.effects.length) {
+          lines.push('- **Effetti visuali:**');
+          f.effects.forEach(ef => lines.push(`  - \`${ef.type}\`: ${ef.target || ''} ${ef.value != null ? ef.value : ''} ${ef.note || ''}`.trim()));
+        }
+        if (f.reward) lines.push(`- **Codice reward:**\n\`\`\`txt\n${f.reward}\n\`\`\``);
+        if (f.aiNote) lines.push(`- **📝 Nota per Modder / AI:** ${f.aiNote}`);
+        lines.push('');
+      });
+      return lines.join('\n');
+    },
+
+    downloadAiModderGuide: function () {
+      const md = this.generateAiModderGuideMd();
+      const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = (this.project.tag || 'MOD') + '_AI_MODDER_HANDOFF.md';
+      a.click();
+      this.toast('Guida Modder & AI (.md) scaricata!', 'ok');
+    },
+
     buildOrderedModPlan: function () {
       const p = this.project;
       const n = p.nation || {};

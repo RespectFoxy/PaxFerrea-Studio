@@ -30,7 +30,7 @@ namespace PaxFerreaStudio
         private Dictionary<string, Dictionary<string, object>> _spriteIndex = null;
         private Dictionary<string, string> _locCache = null;
 
-        public string AppVersion = "3.4.0";
+        public string AppVersion = "3.5.0";
         public string Repo = "RespectFoxy/PaxFerrea-Studio";
         public string ModPath = "";
         public string VanillaPath = "";
@@ -521,6 +521,11 @@ namespace PaxFerreaStudio
                 }
                 string text = File.ReadAllText(filePath, Encoding.UTF8);
                 List<Dictionary<string, object>> trees = PdxParser.ParseFocusTrees(text, filePath);
+                for (int i = 0; i < trees.Count; i++)
+                {
+                    List<Dictionary<string, object>> fs = trees[i]["focuses"] as List<Dictionary<string, object>>;
+                    if (fs != null) EnrichFocusesWithLoc(fs);
+                }
                 WriteJson(resp, new Dictionary<string, object> { { "ok", true }, { "trees", trees } }, 200);
                 return;
             }
@@ -1269,6 +1274,19 @@ namespace PaxFerreaStudio
             };
         }
 
+        private void EnrichFocusesWithLoc(List<Dictionary<string, object>> focuses)
+        {
+            if (focuses == null || focuses.Count == 0) return;
+            Dictionary<string, string> loc = EnsureLocCache();
+            for (int i = 0; i < focuses.Count; i++)
+            {
+                string id = Convert.ToString(focuses[i]["id"]);
+                if (loc.ContainsKey(id)) focuses[i]["title"] = loc[id];
+                string dk = id + "_desc";
+                if (loc.ContainsKey(dk)) focuses[i]["desc"] = loc[dk];
+            }
+        }
+
         private Dictionary<string, object> LoadNationDetail(string tag, string sourcePref)
         {
             if (string.IsNullOrEmpty(tag))
@@ -1366,6 +1384,7 @@ namespace PaxFerreaStudio
                             focusRel = "common/national_focus/" + Path.GetFileName(files[i]);
                             focuses = trees[0]["focuses"] as List<Dictionary<string, object>>;
                             if (focuses == null) focuses = new List<Dictionary<string, object>>();
+                            EnrichFocusesWithLoc(focuses);
                         }
                     }
                     catch { }
