@@ -660,6 +660,7 @@
                     <button class="icon-btn ev-opt-del" data-oi="${oi}">✕</button>
                   </div>
                   <div class="ev-opt-pol-fx" data-oi="${oi}"></div>
+                  <button type="button" class="btn btn-sm ev-opt-fx-cat" data-oi="${oi}" style="margin-bottom:5px">${PFS.icon ? PFS.icon('sparkles', { size: 12 }) : '+'} ${PFS.prefs.lang === 'en' ? 'Full Effect Catalog (50+)' : 'Catalogo Effetti (50+)'}</button>
                   <textarea class="ev-opt-eff" data-oi="${oi}" rows="2" placeholder="Clausewitz effect...">${PFS.escapeHtml(o.effect || '')}</textarea>
                 </div>
               `).join('')}
@@ -716,6 +717,7 @@
           </div>
           <div class="field"><label>Descrizione</label><textarea id="dc-desc" rows="2">${PFS.escapeHtml(dec.desc)}</textarea></div>
           <div id="dc-pol-fx-mount"></div>
+          <button type="button" class="btn btn-sm btn-accent" id="dc-fx-cat" style="width:100%;margin-bottom:6px">${PFS.icon ? PFS.icon('sparkles', { size: 12 }) : '+'} ${PFS.prefs.lang === 'en' ? 'Open Full Effect Catalog (50+ HOI4 Effects)' : 'Catalogo Effetti Completo (50+ Effetti HOI4)'}</button>
           <div class="field"><label>Effetto Clausewitz</label><textarea id="dc-eff" rows="2">${PFS.escapeHtml(dec.effect)}</textarea></div>
         </div>
       </div>
@@ -822,6 +824,28 @@
         });
       });
     }
+    const dcFxCat = document.getElementById('dc-fx-cat');
+    if (dcFxCat && PFS.openEffectComposer) dcFxCat.onclick = () => {
+      PFS.openEffectComposer((snippet) => {
+        dec.effect = (dec.effect ? dec.effect.trimEnd() + '\n' : '') + snippet;
+        if (bindDcEff) bindDcEff.value = dec.effect;
+        PFS.save();
+        PFS.toast(PFS.prefs.lang === 'en' ? 'Effect added to decision!' : 'Effetto aggiunto alla decisione!', 'ok');
+      });
+    };
+    root.querySelectorAll('.ev-opt-fx-cat').forEach(btn => btn.onclick = () => {
+      if (!PFS.openEffectComposer) return;
+      const oi = parseInt(btn.dataset.oi, 10);
+      PFS.openEffectComposer((snippet) => {
+        const opt = ev.options[oi];
+        if (!opt) return;
+        opt.effect = (opt.effect ? opt.effect.trimEnd() + '\n' : '') + snippet;
+        const ta = root.querySelector(`.ev-opt-eff[data-oi="${oi}"]`);
+        if (ta) ta.value = opt.effect;
+        PFS.save();
+        PFS.toast(PFS.prefs.lang === 'en' ? 'Effect added to event option!' : 'Effetto aggiunto all\'opzione!', 'ok');
+      });
+    });
     const evOptAdd = document.getElementById('ev-opt-add');
     if (evOptAdd) evOptAdd.onclick = () => {
       ev.options = ev.options || [];

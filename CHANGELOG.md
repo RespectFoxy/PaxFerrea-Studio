@@ -1,5 +1,14 @@
 # Changelog — Pax Ferrea Studio
 
+## v6.3.0 — 2026-12-31 (Visual HOI4 Effect Composer — 50+ Effects & Chaining)
+### 🇮🇹 Novità principali (Italiano)
+- **Catalogo Effetti HOI4 Completo senza codice (`web/js/effect_catalog.js`):** nuovo composer visuale accessibile con 1 clic da **Focus**, **Opzioni Evento** e **Decisioni**, con **50+ effetti reali di Hearts of Iron IV** divisi in **8 categorie** (Politica & Leader, Spiriti Nazionali, Economia & Ricerca, Militare & Equipaggiamento, Diplomazia & Guerra, Territori & Stati, Eventi/Focus/Decisioni, Logica & Scope).
+- **Intreccio guidato (Chaining & Wrapper):** collega focus a eventi (`country_event`, `news_event`), decisioni (`activate_decision`), altri focus (`complete_national_focus`, `uncomplete_national_focus`), leader dal tuo Roster e partiti localizzati; include wrapper visuali `if = { limit = { ... } }`, `TAG = { ... }` e `hidden_effect = { ... }` con anteprima live Clausewitz.
+
+### 🇬🇧 What's New (English UK)
+- **Complete Zero-Code HOI4 Effect Composer (`web/js/effect_catalog.js`):** new visual catalog accessible in 1 click from **Focuses**, **Event Options**, and **Decisions**, featuring **50+ real Hearts of Iron IV effects** across **8 categories** (Politics & Leaders, National Spirits, Economy & Research, Military & Equipment, Diplomacy & War, Territory & States, Events/Focus/Decisions, Logic & Scopes).
+- **Visual Chaining & Wrappers:** link focuses to events (`country_event`, `news_event`), decisions (`activate_decision`), other focuses (`complete_national_focus`, `uncomplete_national_focus`), Roster leaders, and localized parties; includes visual wrappers for `if = { limit = { ... } }`, `TAG = { ... }`, and `hidden_effect = { ... }` with live Clausewitz preview.
+
 ## v6.2.2 — 2026-12-31 (External PC File & Folder Import for Focus Trees)
 ### 🇮🇹 Novità principali (Italiano)
 - **Importazione Focus esterni dal PC o da cartelle personalizzate:** la finestra **Importa Albero Focus (.txt)** ora si apre sempre (anche se la Mod è vuota) e offre i pulsanti **Sfoglia File dal PC (.txt)** e **Sfoglia Cartella Esterna** oltre ai file della Mod/Vanilla, con filtro di ricerca e supporto diretto a file caricati da qualsiasi percorso sul PC.

@@ -512,6 +512,7 @@
                   })()}
                 ` : inspTab === 'effects' ? `
                   <div class="field">
+                    <button class="btn btn-accent btn-sm" id="fc-open-fx-catalog" style="width:100%;margin-bottom:8px">${PFS.icon ? PFS.icon('sparkles', { size: 13 }) : '+'} ${PFS.prefs.lang === 'en' ? 'Open Full Effect Catalog (50+ HOI4 Effects)' : 'Apri Catalogo Effetti Completo (50+ Effetti HOI4)'}</button>
                     <label>Effetto rapido (zero codice)</label>
                     <div style="display:flex;gap:5px;margin-bottom:8px">
                       <select id="ef-add-sel" style="flex:1">
@@ -549,6 +550,15 @@
     bind('fc-link-or', () => { linkMode = linkMode === 'prereq_or' ? null : 'prereq_or'; window.renderFocusView(root); });
     bind('fc-link-ex', () => { linkMode = linkMode === 'excl' ? null : 'excl'; window.renderFocusView(root); });
     bind('fc-fit', () => { cam = { x: 80, y: 40, zoom: 1 }; applyCam(); });
+    bind('fc-open-fx-catalog', () => {
+      if (!sel || !PFS.openEffectComposer) return;
+      PFS.openEffectComposer((snippet) => {
+        sel.reward = ((sel.reward || '').trimEnd() ? (sel.reward.trimEnd() + '\n') : '') + snippet;
+        PFS.save();
+        PFS.toast(PFS.prefs.lang === 'en' ? 'Effect added to focus!' : 'Effetto aggiunto al focus!', 'ok');
+        window.renderFocusView(root);
+      });
+    });
     if (sel && PFS.mountPoliticalEffectInserter) {
       PFS.mountPoliticalEffectInserter(document.getElementById('fc-pol-fx-mount'), (snippet) => {
         sel.reward = ((sel.reward || '').trimEnd() ? (sel.reward.trimEnd() + '\n') : '') + snippet;

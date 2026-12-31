@@ -16,7 +16,7 @@ using Microsoft.Win32;
 [assembly: AssemblyCompany("RespectFoxy & AntiGravity")]
 [assembly: AssemblyProduct("Pax Ferrea Studio Setup")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 RespectFoxy & AntiGravity — MIT License")]
-[assembly: AssemblyVersion("6.2.2.0")]
+[assembly: AssemblyVersion("6.3.0.0")]
 
 namespace PaxFerreaSetup
 {
@@ -105,7 +105,7 @@ namespace PaxFerreaSetup
 
     public class SetupForm : Form
     {
-        private const string APP_VER = "6.2.2";
+        private const string APP_VER = "6.3.0";
         private string _lang = "it";
         private string L(string it, string en) { return _lang == "en" ? en : it; }
         private readonly bool _autoUpdate;
