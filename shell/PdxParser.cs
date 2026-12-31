@@ -351,8 +351,12 @@ namespace PaxFerreaStudio
                         }
                     }
                     f["mutually_exclusive"] = excl;
+                    f["text"] = fn.GetString("text", "");
                     f["completion_reward"] = fn.GetChild("completion_reward") != null ? SerializeChildren(fn.GetChild("completion_reward").Children, 0) : "";
                     f["available"] = fn.GetChild("available") != null ? SerializeChildren(fn.GetChild("available").Children, 0) : "";
+                    f["bypass"] = fn.GetChild("bypass") != null ? SerializeChildren(fn.GetChild("bypass").Children, 0) : "";
+                    PdxNode aiNode = fn.GetChild("ai_will_do");
+                    f["ai_factor"] = aiNode != null ? aiNode.GetInt("factor", 10) : 10;
                     focuses.Add(f);
                 }
                 ResolveFocusCoordinates(focuses);
@@ -663,19 +667,51 @@ namespace PaxFerreaStudio
             for (int r = 0; r < roots.Length; r++)
             {
                 if (string.IsNullOrEmpty(roots[r])) continue;
-                string locDir = Path.Combine(roots[r], "localisation", "english");
-                if (!Directory.Exists(locDir)) continue;
-                string[] ymls;
-                try { ymls = Directory.GetFiles(locDir, "*.yml", SearchOption.AllDirectories); }
-                catch { continue; }
-                for (int i = 0; i < ymls.Length; i++)
+                string locRoot = Path.Combine(roots[r], "localisation");
+                if (!Directory.Exists(locRoot)) continue;
+
+                List<string> orderedFiles = new List<string>();
+                try
+                {
+                    string[] top = Directory.GetFiles(locRoot, "*_l_english.yml", SearchOption.TopDirectoryOnly);
+                    Array.Sort(top, StringComparer.OrdinalIgnoreCase);
+                    orderedFiles.AddRange(top);
+                }
+                catch { }
+
+                string locDir = Path.Combine(locRoot, "english");
+                if (Directory.Exists(locDir))
                 {
                     try
                     {
-                        string[] lines = File.ReadAllLines(ymls[i], Encoding.UTF8);
+                        string[] allEng = Directory.GetFiles(locDir, "*.yml", SearchOption.AllDirectories);
+                        List<string> normal = new List<string>();
+                        List<string> replace = new List<string>();
+                        for (int i = 0; i < allEng.Length; i++)
+                        {
+                            string p = allEng[i];
+                            if (p.IndexOf("\\replace\\", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                p.IndexOf("/replace/", StringComparison.OrdinalIgnoreCase) >= 0)
+                                replace.Add(p);
+                            else
+                                normal.Add(p);
+                        }
+                        normal.Sort(StringComparer.OrdinalIgnoreCase);
+                        replace.Sort(StringComparer.OrdinalIgnoreCase);
+                        orderedFiles.AddRange(normal);
+                        orderedFiles.AddRange(replace);
+                    }
+                    catch { }
+                }
+
+                for (int i = 0; i < orderedFiles.Count; i++)
+                {
+                    try
+                    {
+                        string[] lines = File.ReadAllLines(orderedFiles[i], Encoding.UTF8);
                         for (int j = 0; j < lines.Length; j++)
                         {
-                            string line = lines[j].Trim();
+                            string line = lines[j].TrimStart('\uFEFF').Trim();
                             if (line.Length == 0 || line.StartsWith("#") || line.StartsWith("l_")) continue;
                             int colon = line.IndexOf(':');
                             int q1 = line.IndexOf('"');

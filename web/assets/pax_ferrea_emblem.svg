@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="500" height="500" viewBox="0 0 500 500">
+
+  <defs>
+    <linearGradient id="goldMain" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#F7EBC4"/>
+      <stop offset="50%" stop-color="#DFC482"/>
+      <stop offset="100%" stop-color="#B99652"/>
+    </linearGradient>
+    <linearGradient id="goldDark" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#C8A862"/>
+      <stop offset="100%" stop-color="#8A6C34"/>
+    </linearGradient>
+    <linearGradient id="goldLight" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFF6D8"/>
+      <stop offset="100%" stop-color="#DFC484"/>
+    </linearGradient>
+  </defs>
+
+
+    <g transform="translate(250,250) scale(1.22)">
+      <line x1="55.2" y1="55.2" x2="73.5" y2="73.5" stroke="#1E1C18" stroke-width="8"/><line x1="55.2" y1="55.2" x2="73.5" y2="73.5" stroke="url(#goldMain)" stroke-width="3.5"/><line x1="-55.2" y1="55.2" x2="-73.5" y2="73.5" stroke="#1E1C18" stroke-width="8"/><line x1="-55.2" y1="55.2" x2="-73.5" y2="73.5" stroke="url(#goldMain)" stroke-width="3.5"/><line x1="-55.2" y1="-55.2" x2="-73.5" y2="-73.5" stroke="#1E1C18" stroke-width="8"/><line x1="-55.2" y1="-55.2" x2="-73.5" y2="-73.5" stroke="url(#goldMain)" stroke-width="3.5"/><line x1="55.2" y1="-55.2" x2="73.5" y2="-73.5" stroke="#1E1C18" stroke-width="8"/><line x1="55.2" y1="-55.2" x2="73.5" y2="-73.5" stroke="url(#goldMain)" stroke-width="3.5"/>
+      <path d="M 121.67,8.94 L 146.83,18.55 L 141.68,42.78 L 114.79,41.33 L 100.90,68.57 L 117.89,89.48 L 101.31,107.89 L 78.75,93.18 L 53.10,109.84 L 57.35,136.44 L 33.80,144.09 L 21.60,120.07 L -8.94,121.67 L -18.55,146.83 L -42.78,141.68 L -41.33,114.79 L -68.57,100.90 L -89.48,117.89 L -107.89,101.31 L -93.18,78.75 L -109.84,53.10 L -136.44,57.35 L -144.09,33.80 L -120.07,21.60 L -121.67,-8.94 L -146.83,-18.55 L -141.68,-42.78 L -114.79,-41.33 L -100.90,-68.57 L -117.89,-89.48 L -101.31,-107.89 L -78.75,-93.18 L -53.10,-109.84 L -57.35,-136.44 L -33.80,-144.09 L -21.60,-120.07 L 8.94,-121.67 L 18.55,-146.83 L 42.78,-141.68 L 41.33,-114.79 L 68.57,-100.90 L 89.48,-117.89 L 107.89,-101.31 L 93.18,-78.75 L 109.84,-53.10 L 136.44,-57.35 L 144.09,-33.80 L 120.07,-21.60 Z M 98,0 A 98,98 0 1,0 -98,0 A 98,98 0 1,0 98,0 Z" fill="url(#goldMain)" fill-rule="evenodd" stroke="#1E1C18" stroke-width="6" stroke-linejoin="round"/>
+      <circle cx="0" cy="0" r="110" fill="none" stroke="#1E1C18" stroke-width="3.5" opacity="0.85"/>
+      
+      <polygon points="0,-182 -24,-74 0,-74" fill="url(#goldLight)" stroke="#1E1C18" stroke-width="5.5" stroke-linejoin="round"/>
+      <polygon points="0,-182 24,-74 0,-74" fill="url(#goldDark)" stroke="#1E1C18" stroke-width="5.5" stroke-linejoin="round"/>
+      <polygon points="0,182 -24,74 0,74" fill="url(#goldDark)" stroke="#1E1C18" stroke-width="5.5" stroke-linejoin="round"/>
+      <polygon points="0,182 24,74 0,74" fill="url(#goldLight)" stroke="#1E1C18" stroke-width="5.5" stroke-linejoin="round"/>
+      <polygon points="-182,0 -74,-24 -74,0" fill="url(#goldLight)" stroke="#1E1C18" stroke-width="5.5" stroke-linejoin="round"/>
+      <polygon points="-182,0 -74,24 -74,0" fill="url(#goldDark)" stroke="#1E1C18" stroke-width="5.5" stroke-linejoin="round"/>
+      <polygon points="182,0 74,-24 74,0" fill="url(#goldDark)" stroke="#1E1C18" stroke-width="5.5" stroke-linejoin="round"/>
+      <polygon points="182,0 74,24 74,0" fill="url(#goldLight)" stroke="#1E1C18" stroke-width="5.5" stroke-linejoin="round"/>
+    
+      
+      <circle cx="0" cy="0" r="82" fill="url(#goldMain)" stroke="#1E1C18" stroke-width="6"/>
+      <circle cx="0" cy="0" r="70" fill="url(#goldMain)" stroke="#1E1C18" stroke-width="5"/>
+      <line x1="-70" y1="0" x2="70" y2="0" stroke="#1E1C18" stroke-width="5"/>
+      <line x1="0" y1="-70" x2="0" y2="70" stroke="#1E1C18" stroke-width="5"/>
+      <ellipse cx="0" cy="0" rx="35" ry="70" fill="none" stroke="#1E1C18" stroke-width="4.5"/>
+      <path d="M -60,-35 Q 0,-18 60,-35" fill="none" stroke="#1E1C18" stroke-width="4.5"/>
+      <path d="M -60,35 Q 0,18 60,35" fill="none" stroke="#1E1C18" stroke-width="4.5"/>
+    
+    </g>
+    
+</svg>

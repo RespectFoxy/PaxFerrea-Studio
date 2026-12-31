@@ -2,31 +2,182 @@
 (function () {
   const VIEW_TITLES = {
     hub: 'Mod Hub',
+    modpack: 'Mod, Launcher & Controllo Errori',
     nation: 'Profilo, Politica & Spiriti',
     focus: 'Albero dei Focus',
     events: 'Eventi & Decisioni',
     loc: 'Localizzazione (.yml)',
+    map: 'Mappa del Mondo (Editor Live)',
+    scenario: 'Anno di Inizio & Scenario',
     gui: 'Schermate GUI (.gui)',
     gfx: 'Icon Composer & Sprite',
     settings: 'Temi & Aspetto',
     updates: 'Aggiornamenti & Crediti'
   };
 
+  const SECTION_META = {
+    nation:   { label: 'Nazione',        prefixes: ['history/countries/', 'common/ideas/', 'common/countries/', 'common/country_tags/'] },
+    focus:    { label: 'Focus Tree',     prefixes: ['common/national_focus/', 'localisation/'] },
+    events:   { label: 'Eventi/Dec.',    prefixes: ['events/', 'common/decisions/'] },
+    loc:      { label: 'Localizzazione', prefixes: ['localisation/'] },
+    map:      { label: 'Mappa',          prefixes: ['history/states/', 'map/'] },
+    scenario: { label: 'Scenario',       prefixes: ['common/defines/', 'common/bookmarks/', 'localisation/'] },
+    gui:      { label: 'GUI (.gui)',     prefixes: ['interface/'] },
+    gfx:      { label: 'Icone & Sprite', prefixes: ['gfx/', 'interface/'] },
+    modpack:  { label: 'Mod Completa',   prefixes: [''] }
+  };
+
+  const SECTION_HELP = {
+    nation:   'Modifichi identità, leader, popolarità dei partiti (totale 100%), bandiere (3 formati TGA), spiriti nazionali e parlamento.',
+    focus:    'Costruisci l\'albero dei focus col mouse: doppio clic per creare, tasto destro per menu, 🔗 continuo (TUTTI), ┄ tratteggiato (OPPURE), ⇄ esclusivo.',
+    events:   'Crei eventi e decisioni nazionali con anteprima in-game e personalizzazione colori. Salva con Ctrl+S.',
+    loc:      'Modifichi i testi ufficiali di gioco (.yml UTF-8 con BOM) con anteprima dei colori §G/§R/§Y e icone £....',
+    map:      'Modalità Bozza Locale attiva: nessuna modifica tocca Google Drive finché non clicchi 🚀 Applica alla Mod. Ogni modalità modifica solo il proprio livello.',
+    scenario: 'Configuri data di inizio/fine partita, bookmark, potenze maggiori e regole base (defines Lua).',
+    gui:      'Editor visuale drag & resize per le schermate .gui. Rotellina per zoom 10%–400%, pan libero anche fuori dalla griglia.',
+    gfx:      'Componi nuove icone TGA/PNG e sfogli tutti gli sprite grafici della Mod e di HOI4 Vanilla.',
+    modpack:  'Controlli struttura cartelle, descriptor.mod, anteprima nel Launcher Paradox ed errori di sintassi.'
+  };
+
+  function filterFilesForSection(view) {
+    const all = PFS.buildModFilesMap ? PFS.buildModFilesMap() : {};
+    const meta = SECTION_META[view];
+    if (!meta || view === 'modpack') return all;
+    const out = {};
+    Object.keys(all).forEach(k => {
+      if (meta.prefixes.some(p => k.startsWith(p))) out[k] = all[k];
+    });
+    return Object.keys(out).length ? out : all;
+  }
+
+  function createSectionActionBar(view) {
+    const meta = SECTION_META[view];
+    if (!meta) return null;
+    const bar = document.createElement('div');
+    bar.className = 'section-action-bar';
+    const secLabel = PFS.t('sec_' + view) || meta.label;
+    const secHelp = PFS.t('help_' + view) || SECTION_HELP[view] || '';
+    bar.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;width:100%">
+        <div class="sab-title">${PFS.moduleIcon ? PFS.moduleIcon(view, 18) : ''} ${PFS.escapeHtml(secLabel)} <span style="font-weight:400;color:var(--text-dim);font-size:0.72rem">${PFS.escapeHtml(PFS.t('sab_shortcuts'))}</span></div>
+        <div class="sab-btns">
+          <button class="btn btn-sm" id="sab-undo" title="${PFS.escapeHtml(PFS.t('sab_undo'))} (Ctrl+Z)">${PFS.icon('undo', { size: 13 })} ${PFS.escapeHtml(PFS.t('sab_undo'))}</button>
+          <button class="btn btn-sm" id="sab-redo" title="${PFS.escapeHtml(PFS.t('sab_redo'))} (Ctrl+Y)">${PFS.icon('redo', { size: 13 })} ${PFS.escapeHtml(PFS.t('sab_redo'))}</button>
+          <button class="btn btn-sm" id="sab-reset" title="${PFS.escapeHtml(PFS.t('sab_reset'))}">${PFS.icon('reset', { size: 13 })} ${PFS.escapeHtml(PFS.t('sab_reset'))}</button>
+          <button class="btn btn-sm" id="sab-save" title="${PFS.escapeHtml(PFS.t('sab_save'))} (Ctrl+S)">${PFS.icon('save', { size: 13 })} ${PFS.escapeHtml(PFS.t('sab_save'))}</button>
+          <button class="btn btn-sm" id="sab-export">${PFS.icon('export', { size: 13 })} ${PFS.escapeHtml(PFS.t('sab_export'))}</button>
+          <button class="btn btn-accent btn-sm" id="sab-apply">${PFS.icon('apply', { size: 13 })} ${PFS.escapeHtml(PFS.t('sab_apply'))}</button>
+        </div>
+      </div>
+      ${secHelp ? `<div style="width:100%;font-size:0.74rem;color:var(--text-muted);padding-top:5px;border-top:1px solid rgba(255,255,255,0.06);display:flex;align-items:center;gap:6px">${PFS.icon('book', { size: 13 })} <span>${PFS.escapeHtml(secHelp)}</span></div>` : ''}
+    `;
+    bar.querySelector('#sab-undo').onclick = () => PFS.undo && PFS.undo();
+    bar.querySelector('#sab-redo').onclick = () => PFS.redo && PFS.redo();
+    bar.querySelector('#sab-reset').onclick = () => PFS.resetSection && PFS.resetSection(view);
+    setTimeout(() => PFS.updateHistoryButtons && PFS.updateHistoryButtons(), 0);
+    bar.querySelector('#sab-save').onclick = () => {
+      if (view === 'map') {
+        PFS.toast('📝 Modifiche mappa salvate in Bozza locale (clicca 🚀 Applica alla Mod per scrivere su Drive).', 'ok');
+        return;
+      }
+      if (view === 'scenario') {
+        const sb = document.getElementById('sc-save');
+        if (sb) { sb.click(); return; }
+      }
+      if (view === 'gui') {
+        const b = document.getElementById('ge-save');
+        if (b) { b.click(); return; }
+        PFS.toast('Apri prima una schermata .gui da modificare.', 'err'); return;
+      }
+      if (view === 'loc') {
+        const b = document.getElementById('loc-save-real');
+        if (b) { b.click(); return; }
+      }
+      if (view === 'modpack') {
+        const b = document.getElementById('mp-save-desc');
+        if (b) { b.click(); return; }
+      }
+      PFS.save();
+      if (PFS.collab) PFS.collab.pushState('Salvato: ' + meta.label);
+      PFS.toast(`✓ ${meta.label} salvata!`, 'ok');
+    };
+    bar.querySelector('#sab-export').onclick = async () => {
+      const files = filterFilesForSection(view);
+      const res = await fetch('/api/export/mod-zip', {
+        method: 'POST',
+        body: JSON.stringify({ mod_name: `${PFS.project.name || 'mod'}_${view}`, files })
+      }).then(r => r.json()).catch(() => ({ ok: false, error: 'Errore di rete' }));
+      if (res.ok) PFS.toast(`📦 Esportato ${meta.label}: ${res.path}`, 'ok');
+      else PFS.toast(res.error || 'Errore esportazione', 'err');
+    };
+    bar.querySelector('#sab-apply').onclick = async () => {
+      if (view === 'map') {
+        const ab = document.getElementById('map-draft-apply');
+        if (ab) { ab.click(); return; }
+        const r = await fetch('/api/map/apply', { method: 'POST', body: '{}' }).then(x => x.json());
+        if (r && r.ok) PFS.toast(`🚀 Applicati ${r.written} file mappa alla Mod!`, 'ok');
+        else PFS.toast((r && r.error) || 'Nessuna modifica mappa da applicare.', 'ok');
+        return;
+      }
+      if (view === 'scenario') {
+        const sb = document.getElementById('sc-save');
+        if (sb) { sb.click(); return; }
+      }
+      if (view === 'gui') {
+        const b = document.getElementById('ge-save');
+        if (b) { b.click(); return; }
+        PFS.toast('Apri prima una schermata .gui da applicare.', 'err'); return;
+      }
+      if (view === 'loc') {
+        const b = document.getElementById('loc-save-real');
+        if (b) { b.click(); return; }
+      }
+      if (view === 'modpack') {
+        openApplyPlanModal(); return;
+      }
+      if (!PFS.backendStatus.mod_path) return PFS.toast('Seleziona o crea prima una Mod nel Mod Hub!', 'err');
+      const files = filterFilesForSection(view);
+      const res = await fetch('/api/mod/apply', {
+        method: 'POST',
+        body: JSON.stringify({ files })
+      }).then(r => r.json()).catch(() => ({ ok: false, error: 'Errore di rete' }));
+      if (res.ok) {
+        if (!PFS.sessionCreatedFiles) PFS.sessionCreatedFiles = new Set();
+        Object.keys(files).forEach(k => PFS.sessionCreatedFiles.add(k));
+        PFS.toast(`🚀 Applicati ${res.written} file di ${meta.label} alla Mod!`, 'ok');
+      } else {
+        PFS.toast(res.error || 'Errore applicazione alla Mod', 'err');
+      }
+    };
+    return bar;
+  }
+
   function navigate(view) {
     PFS.currentView = view;
     document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.view === view));
-    document.getElementById('view-title').textContent = VIEW_TITLES[view] || view;
+    document.getElementById('view-title').textContent = PFS.t('title_' + view) || VIEW_TITLES[view] || view;
     const vp = document.getElementById('viewport');
     vp.innerHTML = '';
-    if (view === 'hub') renderHub(vp);
-    else if (view === 'nation') window.renderNationView(vp);
-    else if (view === 'focus') window.renderFocusView(vp);
-    else if (view === 'events') window.renderEventsView(vp);
-    else if (view === 'loc') window.renderLocView(vp);
-    else if (view === 'gui') window.renderGuiView(vp);
-    else if (view === 'gfx') window.renderGfxView(vp);
-    else if (view === 'settings') window.renderSettingsView(vp);
-    else if (view === 'updates') window.renderUpdatesView(vp);
+    const bar = createSectionActionBar(view);
+    let target = vp;
+    if (bar) {
+      vp.appendChild(bar);
+      target = document.createElement('div');
+      target.id = 'view-body';
+      vp.appendChild(target);
+    }
+    if (view === 'hub') renderHub(target);
+    else if (view === 'modpack') window.renderModPackView(target);
+    else if (view === 'nation') window.renderNationView(target);
+    else if (view === 'focus') window.renderFocusView(target);
+    else if (view === 'events') window.renderEventsView(target);
+    else if (view === 'loc') window.renderLocView(target);
+    else if (view === 'map') window.renderMapView(target);
+    else if (view === 'scenario') window.renderScenarioView(target);
+    else if (view === 'gui') window.renderGuiView(target);
+    else if (view === 'gfx') window.renderGfxView(target);
+    else if (view === 'settings') window.renderSettingsView(target);
+    else if (view === 'updates') window.renderUpdatesView(target);
   }
 
   window.openNationPicker = async function () {
@@ -36,19 +187,19 @@
     modal.innerHTML = `
       <div class="modal-card" style="width:min(820px,95vw)">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-          <h3 style="margin:0;color:var(--accent-2)">Seleziona Nazione (Mod vs Vanilla Override)</h3>
-          <button class="icon-btn" id="np-close">✕</button>
+          <h3 style="margin:0;color:var(--accent-2)">${PFS.escapeHtml(PFS.t('np_title'))}</h3>
+          <button class="icon-btn" id="np-close">${PFS.icon('close', { size: 15 })}</button>
         </div>
         <div class="subtabs" style="margin-bottom:10px">
-          <button class="subtab active" data-nt="mod">🏛 Nazioni della Mod</button>
-          <button class="subtab" data-nt="vanilla">🎮 Vanilla HOI4 (Override Sicuro)</button>
-          <button class="subtab" data-nt="new">＋ Crea Nuova Nazione</button>
+          <button class="subtab active" data-nt="mod">${PFS.icon('hub', { size: 13 })} ${PFS.escapeHtml(PFS.t('np_tab_mod'))}</button>
+          <button class="subtab" data-nt="vanilla">${PFS.icon('shield', { size: 13 })} ${PFS.escapeHtml(PFS.t('np_tab_vanilla'))}</button>
+          <button class="subtab" data-nt="new">${PFS.icon('plus', { size: 13 })} ${PFS.escapeHtml(PFS.t('np_tab_new'))}</button>
         </div>
         <div id="np-banner" style="font-size:0.8rem;color:var(--text-muted);margin-bottom:8px"></div>
         <div id="np-search-row" style="display:flex;gap:8px;margin-bottom:10px">
-          <input id="np-q" type="text" placeholder="Cerca per TAG o nome..." style="flex:1">
+          <input id="np-q" type="text" placeholder="${PFS.escapeHtml(PFS.t('np_search'))}" style="flex:1">
         </div>
-        <div id="np-body" class="nation-grid">Caricamento...</div>
+        <div id="np-body" class="nation-grid">${PFS.prefs.lang === 'en' ? 'Loading...' : 'Caricamento...'}</div>
       </div>
     `;
     document.body.appendChild(modal);
@@ -78,7 +229,7 @@
             <div class="field"><label>Capitale (ID Stato)</label><input id="nn-cap" type="number" value="2"></div>
             <div class="field"><label>Colore Mappa</label><input id="nn-col" type="color" value="#a82c2c"></div>
           </div>
-          <button class="btn btn-accent" id="nn-create">✨ Crea e Apri Nazione</button>
+          <button class="btn btn-accent" id="nn-create">${PFS.icon('plus', { size: 14 })} ${PFS.escapeHtml(PFS.t('np_create_btn'))}</button>
         `;
         body.querySelector('#nn-create').onclick = () => {
           const tag = (body.querySelector('#nn-tag').value || '').trim().toUpperCase().slice(0, 3);
@@ -142,10 +293,10 @@
     modal.innerHTML = `
       <div class="modal-card" style="width:min(820px,95vw)">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-          <h3 style="margin:0;color:var(--accent-2)">Piano di Generazione Ordinato (${plan.length} file)</h3>
-          <button class="icon-btn" id="ap-close">✕</button>
+          <h3 style="margin:0;color:var(--accent-2)">${PFS.escapeHtml(PFS.t('ap_title'))} (${plan.length})</h3>
+          <button class="icon-btn" id="ap-close">${PFS.icon('close', { size: 15 })}</button>
         </div>
-        <p style="font-size:0.8rem;color:var(--text-muted);margin:0 0 10px">Tutti i file verranno scritti in ordine nella Mod attiva con <strong>backup automatico</strong>. I file Vanilla non vengono mai modificati.</p>
+        <p style="font-size:0.8rem;color:var(--text-muted);margin:0 0 10px">${PFS.escapeHtml(PFS.t('ap_desc'))}</p>
         <div id="ap-list" style="max-height:240px;overflow-y:auto;display:flex;flex-direction:column;gap:5px;margin-bottom:10px">
           ${plan.map((f, i) => `
             <button class="cmd-item ap-item" data-i="${i}">
@@ -156,10 +307,10 @@
         </div>
         <div id="ap-prev" class="code-box" style="max-height:170px">${plan[0] ? PFS.escapeHtml(plan[0].content) : ''}</div>
         <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;flex-wrap:wrap">
-          <button class="btn" id="ap-ai-md">🤖 Guida Modder &amp; AI (.md)</button>
+          <button class="btn" id="ap-ai-md">${PFS.icon('robot', { size: 14 })} ${PFS.escapeHtml(PFS.t('ap_ai_guide'))}</button>
           <div style="flex:1"></div>
-          <button class="btn" id="ap-cancel">Annulla</button>
-          <button class="btn btn-accent" id="ap-write">✓ Scrivi ${plan.length} file nella Mod (con Backup)</button>
+          <button class="btn" id="ap-cancel">${PFS.escapeHtml(PFS.t('ap_cancel'))}</button>
+          <button class="btn btn-accent" id="ap-write">${PFS.icon('check', { size: 14 })} ${PFS.escapeHtml(PFS.t('ap_write'))} (${plan.length})</button>
         </div>
       </div>
     `;
@@ -183,16 +334,16 @@
     modal.className = 'modal-backdrop';
     modal.innerHTML = `
       <div class="modal-card" style="width:min(520px,94vw)">
-        <h3 style="margin:0 0 10px;color:var(--accent-2)">Crea Nuova Mod HOI4 da Zero</h3>
-        <div class="field"><label>Nome della Mod</label><input id="cm-name" type="text" placeholder="es. My Grand Mod"></div>
-        <div class="field"><label>Nome Cartella (slug)</label><input id="cm-slug" type="text" placeholder="es. my_grand_mod"></div>
-        <div class="field"><label>Versione HOI4 Supportata</label><input id="cm-ver" type="text" value="1.20.*"></div>
+        <h3 style="margin:0 0 10px;color:var(--accent-2)">${PFS.escapeHtml(PFS.t('cm_title'))}</h3>
+        <div class="field"><label>${PFS.escapeHtml(PFS.t('cm_name'))}</label><input id="cm-name" type="text" placeholder="e.g. My Grand Mod"></div>
+        <div class="field"><label>${PFS.escapeHtml(PFS.t('cm_slug'))}</label><input id="cm-slug" type="text" placeholder="e.g. my_grand_mod"></div>
+        <div class="field"><label>${PFS.escapeHtml(PFS.t('cm_ver'))}</label><input id="cm-ver" type="text" value="1.20.*"></div>
         <label style="display:flex;gap:8px;align-items:center;font-size:0.82rem;margin:8px 0 14px">
-          <input type="checkbox" id="cm-rep"> Usa replace_path per sostituire le nazioni vanilla
+          <input type="checkbox" id="cm-rep"> ${PFS.escapeHtml(PFS.t('cm_replace'))}
         </label>
         <div style="display:flex;justify-content:flex-end;gap:8px">
-          <button class="btn" id="cm-cancel">Annulla</button>
-          <button class="btn btn-accent" id="cm-go">✨ Crea Struttura Mod</button>
+          <button class="btn" id="cm-cancel">${PFS.escapeHtml(PFS.t('ap_cancel'))}</button>
+          <button class="btn btn-accent" id="cm-go">${PFS.icon('plus', { size: 14 })} ${PFS.escapeHtml(PFS.t('cm_create'))}</button>
         </div>
       </div>
     `;
@@ -216,61 +367,71 @@
   function renderHub(root) {
     const s = PFS.backendStatus;
     const p = PFS.project;
+    const ic = (n, sz) => PFS.icon(n, { size: sz || 14 });
+    const modCard = (go, key, subKey) => `
+      <button class="quick-mod-btn" data-go="${go}">
+        <span class="quick-mod-ico">${PFS.moduleIcon(key, 22)}</span>
+        <span class="quick-mod-txt">
+          <strong>${PFS.escapeHtml(PFS.t('nav_' + key))}</strong>
+          <small>${PFS.escapeHtml(PFS.t(subKey))}</small>
+        </span>
+      </button>
+    `;
     root.innerHTML = `
       <div class="hero">
         <div>
           <h2>Pax Ferrea Studio</h2>
-          <p>Suite unificata e standalone per il modding completo di <strong>Hearts of Iron IV</strong>. Anteprime live, zero dipendenze esterne, temi personalizzabili e aggiornamenti automatici via GitHub. Creata da <strong>RespectFoxy</strong> &amp; <strong>AntiGravity</strong>.</p>
+          <p>${PFS.escapeHtml(PFS.t('hub_hero_desc'))}</p>
         </div>
-        <div style="display:flex;flex-direction:column;gap:8px;min-width:220px">
-          <button class="btn btn-accent" id="hub-apply-mod">🛠 Applica alla Mod (Piano)</button>
-          <button class="btn" id="hub-create-mod">✨ Crea Nuova Mod</button>
-          <button class="btn" id="hub-exp-zip">📦 Esporta Mod (.zip)</button>
-          <button class="btn" id="hub-exp-json">💾 Esporta Progetto (.json)</button>
+        <div style="display:flex;flex-direction:column;gap:8px;min-width:225px">
+          <button class="btn btn-accent" id="hub-apply-mod">${ic('apply')} ${PFS.escapeHtml(PFS.t('hub_apply_plan'))}</button>
+          <button class="btn" id="hub-create-mod">${ic('plus')} ${PFS.escapeHtml(PFS.t('hub_create_mod'))}</button>
+          <button class="btn" id="hub-exp-zip">${ic('export')} ${PFS.escapeHtml(PFS.t('hub_export_zip'))}</button>
+          <button class="btn" id="hub-exp-json">${ic('save')} ${PFS.escapeHtml(PFS.t('hub_export_json'))}</button>
         </div>
       </div>
 
       <div class="grid-4" style="margin-bottom:16px">
-        <div class="stat-card"><div class="stat-val">${(p.focuses || []).length}</div><div class="stat-lbl">Focus nel progetto</div></div>
-        <div class="stat-card"><div class="stat-val">${(p.events || []).length}</div><div class="stat-lbl">Eventi attivi</div></div>
-        <div class="stat-card"><div class="stat-val">${(p.decisions || []).length}</div><div class="stat-lbl">Decisioni</div></div>
-        <div class="stat-card"><div class="stat-val">${(p.localisation || []).length}</div><div class="stat-lbl">Chiavi .yml</div></div>
+        <div class="stat-card"><div><div class="stat-val">${(p.focuses || []).length}</div><div class="stat-lbl">${PFS.escapeHtml(PFS.t('hub_stat_focus'))}</div></div><span class="stat-ico">${PFS.moduleIcon('focus', 20)}</span></div>
+        <div class="stat-card"><div><div class="stat-val">${(p.events || []).length}</div><div class="stat-lbl">${PFS.escapeHtml(PFS.t('hub_stat_events'))}</div></div><span class="stat-ico">${PFS.moduleIcon('events', 20)}</span></div>
+        <div class="stat-card"><div><div class="stat-val">${(p.decisions || []).length}</div><div class="stat-lbl">${PFS.escapeHtml(PFS.t('hub_stat_decisions'))}</div></div><span class="stat-ico">${ic('scale', 18)}</span></div>
+        <div class="stat-card"><div><div class="stat-val">${(p.localisation || []).length}</div><div class="stat-lbl">${PFS.escapeHtml(PFS.t('hub_stat_loc'))}</div></div><span class="stat-ico">${PFS.moduleIcon('loc', 20)}</span></div>
       </div>
 
       <div class="grid-2">
         <div class="card">
-          <h3>Cartelle Mod &amp; Vanilla (Sola Lettura)</h3>
+          <h3>${PFS.escapeHtml(PFS.t('hub_folders_title'))}</h3>
           <div class="field">
-            <label>Cartella Mod Attiva</label>
+            <label>${PFS.escapeHtml(PFS.t('hub_mod_folder'))}</label>
             <div style="display:flex;gap:8px">
-              <input id="hub-mod-path" type="text" value="${PFS.escapeHtml(s.mod_path || '')}" placeholder="Seleziona la cartella della tua mod...">
-              <button class="btn btn-sm" id="hub-pick-mod">Sfoglia</button>
+              <input id="hub-mod-path" type="text" value="${PFS.escapeHtml(s.mod_path || '')}" placeholder="${PFS.escapeHtml(PFS.t('hub_mod_placeholder'))}">
+              <button class="btn btn-sm" id="hub-pick-mod">${PFS.escapeHtml(PFS.t('hub_browse'))}</button>
             </div>
           </div>
           <div class="field">
-            <label>Cartella HOI4 Vanilla (protetta in sola lettura)</label>
+            <label>${PFS.escapeHtml(PFS.t('hub_van_folder'))}</label>
             <div style="display:flex;gap:8px">
-              <input id="hub-van-path" type="text" value="${PFS.escapeHtml(s.vanilla_path || '')}" placeholder="Rilevata automaticamente se presente...">
-              <button class="btn btn-sm" id="hub-pick-van">Sfoglia</button>
+              <input id="hub-van-path" type="text" value="${PFS.escapeHtml(s.vanilla_path || '')}" placeholder="${PFS.escapeHtml(PFS.t('hub_van_placeholder'))}">
+              <button class="btn btn-sm" id="hub-pick-van">${PFS.escapeHtml(PFS.t('hub_browse'))}</button>
             </div>
           </div>
-          <div style="display:flex;gap:8px;margin-top:8px">
-            <button class="btn btn-accent btn-sm" id="hub-scan">🔍 Scansiona Salute Mod</button>
-            <button class="btn btn-sm" id="hub-imp-json">📂 Importa .pfstudio.json</button>
-            <button class="btn btn-sm" id="hub-reset-demo">↺ Ripristina Demo</button>
+          <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+            <button class="btn btn-accent btn-sm" id="hub-scan">${ic('search', 13)} ${PFS.escapeHtml(PFS.t('hub_scan'))}</button>
+            <button class="btn btn-sm" id="hub-imp-json">${ic('folder_open', 13)} ${PFS.escapeHtml(PFS.t('hub_import_json'))}</button>
+            <button class="btn btn-sm" id="hub-reset-demo">${ic('reset', 13)} ${PFS.escapeHtml(PFS.t('hub_reset_demo'))}</button>
           </div>
           <div id="hub-scan-out" style="margin-top:12px"></div>
         </div>
 
         <div class="card">
-          <h3>Accesso Rapido Moduli</h3>
+          <h3>${PFS.escapeHtml(PFS.t('hub_quick_title'))}</h3>
           <div class="grid-2">
-            <button class="btn" data-go="focus">🌳 Focus Studio</button>
-            <button class="btn" data-go="gfx">🎨 Icon Composer</button>
-            <button class="btn" data-go="nation">⚖ Nazione &amp; Parlamento</button>
-            <button class="btn" data-go="events">📰 Eventi &amp; Decisioni</button>
-            <button class="btn" data-go="loc">🌐 Localizzazione .yml</button>
-            <button class="btn" data-go="settings">✨ Temi &amp; Font</button>
+            ${modCard('focus', 'focus', 'hub_q_focus_sub')}
+            ${modCard('gfx', 'gfx', 'hub_q_gfx_sub')}
+            ${modCard('nation', 'nation', 'hub_q_nation_sub')}
+            ${modCard('events', 'events', 'hub_q_events_sub')}
+            ${modCard('loc', 'loc', 'hub_q_loc_sub')}
+            ${modCard('settings', 'settings', 'hub_q_settings_sub')}
           </div>
         </div>
       </div>
@@ -366,7 +527,28 @@
     PFS.applyPrefs();
 
     document.querySelectorAll('.nav-item').forEach(b => b.onclick = () => navigate(b.dataset.view));
-    document.getElementById('btn-collapse-sidebar').onclick = () => document.getElementById('app').classList.toggle('collapsed');
+    document.getElementById('btn-collapse-sidebar').onclick = () => {
+      const appEl = document.getElementById('app');
+      appEl.classList.toggle('collapsed');
+      PFS.prefs.sidebarCollapsed = appEl.classList.contains('collapsed');
+      PFS.save();
+      if (PFS.syncShellIcons) PFS.syncShellIcons();
+    };
+    const modeBtn = document.getElementById('btn-mode-toggle');
+    const syncModeBtn = () => {
+      if (!modeBtn) return;
+      const isAdv = PFS.prefs.mode === 'advanced';
+      modeBtn.innerHTML = `${PFS.icon(isAdv ? 'mode_adv' : 'mode_simple', { size: 14 })} <span>${PFS.escapeHtml(PFS.t(isAdv ? 'mode_adv' : 'mode_simple'))}</span>`;
+      modeBtn.classList.toggle('btn-accent', isAdv);
+    };
+    syncModeBtn();
+    if (modeBtn) modeBtn.onclick = () => {
+      PFS.prefs.mode = PFS.prefs.mode === 'advanced' ? 'simple' : 'advanced';
+      PFS.save();
+      syncModeBtn();
+      navigate(PFS.currentView);
+      PFS.toast(PFS.prefs.mode === 'advanced' ? 'Modalità Avanzata attiva (codice e campi tecnici visibili).' : 'Modalità Semplice attiva (solo controlli visuali).', 'ok');
+    };
     document.getElementById('btn-active-nation').onclick = () => window.openNationPicker();
     document.getElementById('btn-topbar-nation').onclick = () => window.openNationPicker();
     document.getElementById('btn-topbar-export').onclick = () => openApplyPlanModal();
@@ -389,6 +571,62 @@
       const status = await fetch('/api/status').then(r => r.json());
       if (status && status.ok) PFS.backendStatus = status;
     } catch (e) {}
+
+    // Automatic periodic update check (4.5s after launch + every 5 minutes)
+    const showUpdatePopup = (up) => {
+      if (document.getElementById('pf-update-popup')) return;
+      const m = document.createElement('div');
+      m.id = 'pf-update-popup';
+      m.className = 'modal-backdrop';
+      m.innerHTML = `
+        <div class="modal-card" style="width:min(520px,94vw)">
+          <h3 style="margin:0 0 8px;color:var(--accent-2)">🚀 Nuovo Aggiornamento Disponibile: v${PFS.escapeHtml(up.latest_version)}</h3>
+          <p style="font-size:0.84rem;color:var(--text-muted);margin:0 0 10px">Versione attuale: <strong>v${PFS.escapeHtml(up.current_version || '')}</strong></p>
+          ${up.notes ? `<div class="code-box" style="max-height:160px;white-space:pre-wrap;margin-bottom:12px">${PFS.escapeHtml(up.notes)}</div>` : ''}
+          <div style="background:rgba(212,175,99,0.12);border:1px solid rgba(212,175,99,0.45);border-radius:8px;padding:10px;margin-bottom:12px;font-size:0.78rem;line-height:1.45;color:var(--text)">
+            <strong style="color:#f3deb0">🛡️ Nota su Windows SmartScreen (prima dell'avvio):</strong><br>
+            Se Windows mostra la schermata blu <em>«PC protetto da Windows»</em>, è normale perché Pax Ferrea Studio è un'app indipendente open-source (MIT) senza certificato commerciale a pagamento.<br>
+            <strong>Come procedere:</strong> clicca <strong>«Ulteriori informazioni»</strong> → <strong>«Esegui comunque»</strong>.
+          </div>
+          <div style="display:flex;justify-content:flex-end;gap:8px">
+            <button class="btn btn-sm" id="pf-up-later">Più tardi</button>
+            <button class="btn btn-accent btn-sm" id="pf-up-now">⬇️ Aggiorna Ora</button>
+          </div>
+        </div>`;
+      document.body.appendChild(m);
+      m.querySelector('#pf-up-later').onclick = () => {
+        try { sessionStorage.setItem('pf_dismissed_ver', up.latest_version); } catch (_) {}
+        m.remove();
+      };
+      m.querySelector('#pf-up-now').onclick = async () => {
+        PFS.toast('Download aggiornamento v' + up.latest_version + '...', 'ok');
+        await fetch('/api/update/install', {
+          method: 'POST',
+          body: JSON.stringify({ download_url: up.download_url, version: up.latest_version })
+        });
+        m.remove();
+      };
+    };
+    const checkAutoUpdate = async () => {
+      try {
+        const res = await fetch('/api/update/check').then(r => r.json());
+        if (res && res.ok && res.update_available) {
+          PFS.latestUpdate = res;
+          const b = document.getElementById('btn-update-badge');
+          const t = document.getElementById('update-badge-txt');
+          if (b && t) { b.classList.remove('hidden'); t.textContent = 'v' + res.latest_version; }
+          let dismissed = '';
+          try { dismissed = sessionStorage.getItem('pf_dismissed_ver') || ''; } catch (_) {}
+          if (dismissed !== res.latest_version) {
+            PFS.toast('🚀 Nuova versione v' + res.latest_version + ' disponibile!', 'ok');
+            showUpdatePopup(res);
+          }
+        }
+      } catch (_) {}
+    };
+    setTimeout(checkAutoUpdate, 4500);
+    setInterval(checkAutoUpdate, 5 * 60 * 1000);
+
     navigate('hub');
   });
 })();

@@ -1,74 +1,102 @@
 <!DOCTYPE html>
-<html lang="it" data-theme="imperial-brass">
+<html lang="it" data-theme="imperial-brass" data-density="comfortable" data-surface="glass" data-pattern="grid" data-sidebar-pos="left">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Pax Ferrea Studio v3.0 — RespectFoxy &amp; AntiGravity</title>
+  <title>Pax Ferrea Studio v6.0.0 — RespectFoxy &amp; AntiGravity</title>
+  <link rel="icon" type="image/svg+xml" href="assets/pax_ferrea_emblem.svg">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <div id="bg-wallpaper-layer" class="bg-wallpaper-layer" aria-hidden="true"></div>
+
   <div id="app" class="app-shell">
     <!-- Left Navigation Rail -->
-    <aside id="sidebar" class="sidebar" aria-label="Navigazione principale">
+    <aside id="sidebar" class="sidebar" aria-label="Main navigation">
       <div class="brand">
-        <img src="assets/logo.png" alt="Pax Ferrea Studio" class="brand-logo" onerror="this.style.display='none'">
+        <img src="assets/pax_ferrea_emblem.svg" alt="Pax Ferrea Studio" class="brand-logo" onerror="this.src='assets/logo.png'">
         <div class="brand-text">
           <div class="brand-title">Pax Ferrea Studio</div>
-          <div class="brand-sub">v3.5.0 · Standalone</div>
+          <div class="brand-sub" id="brand-version-sub">v6.0.0 · Standalone</div>
         </div>
-        <button id="btn-collapse-sidebar" class="icon-btn" title="Comprimi/Espandi barra" aria-label="Comprimi/Espandi barra">☰</button>
+        <button id="btn-collapse-sidebar" class="icon-btn" data-i18n-title="tt_collapse" title="Comprimi / Espandi barra laterale" aria-label="Toggle sidebar">
+          <span class="ui-ico" data-icon="sidebar_collapse" data-icon-size="16"></span>
+        </button>
       </div>
 
       <nav class="nav-list" role="tablist">
-        <div class="nav-group-lbl">Progetto</div>
-        <button class="nav-item active" data-view="hub" title="Mod Hub">
-          <span class="nav-ico">🏛</span><span class="nav-lbl">Mod Hub</span>
+        <div class="nav-group-lbl" data-i18n="grp_project">Progetto</div>
+        <button class="nav-item active" data-view="hub" data-i18n-title="nav_hub" title="Mod Hub">
+          <span class="nav-ico" data-module-icon="hub" data-icon-size="20"></span>
+          <span class="nav-lbl" data-i18n="nav_hub">Mod Hub</span>
+        </button>
+        <button class="nav-item" data-view="modpack" data-i18n-title="nav_modpack" title="Mod, Launcher & Errori">
+          <span class="nav-ico" data-module-icon="modpack" data-icon-size="20"></span>
+          <span class="nav-lbl" data-i18n="nav_modpack">Mod, Launcher &amp; Errori</span>
         </button>
 
-        <div class="nav-group-lbl" style="margin-top:8px">Nazione Attiva</div>
-        <button id="btn-active-nation" class="nation-switcher-btn" title="Scegli o carica una nazione">
-          <span id="ns-flag" class="ns-flag">DIE</span>
+        <div class="nav-group-lbl" style="margin-top:8px" data-i18n="grp_nation">Nazione Attiva</div>
+        <button id="btn-active-nation" class="nation-switcher-btn" data-i18n-title="tt_active_nation" title="Scegli o carica una nazione">
+          <span id="ns-flag" class="ns-flag">---</span>
           <span class="ns-meta">
-            <strong id="ns-name">European Imperial Directorate</strong>
-            <small>Cambia nazione ▾</small>
+            <strong id="ns-name" data-i18n="no_nation">Nessuna Nazione</strong>
+            <small class="ns-sub-row"><span data-i18n="change_nation_sub">Cambia nazione</span> <span class="ui-ico" data-icon="chevron_down" data-icon-size="11"></span></small>
           </span>
         </button>
-        <button class="nav-item" data-view="nation" title="Profilo, Politica &amp; Spiriti">
-          <span class="nav-ico">👑</span><span class="nav-lbl">Profilo, Politica &amp; Spiriti</span>
+        <button class="nav-item" data-view="nation" data-i18n-title="nav_nation" title="Profilo, Politica & Spiriti">
+          <span class="nav-ico" data-module-icon="nation" data-icon-size="20"></span>
+          <span class="nav-lbl" data-i18n="nav_nation">Profilo, Politica &amp; Spiriti</span>
         </button>
-        <button class="nav-item" data-view="focus" title="Albero dei Focus">
-          <span class="nav-ico">🌳</span><span class="nav-lbl">Albero dei Focus</span>
+        <button class="nav-item" data-view="focus" data-i18n-title="nav_focus" title="Albero dei Focus">
+          <span class="nav-ico" data-module-icon="focus" data-icon-size="20"></span>
+          <span class="nav-lbl" data-i18n="nav_focus">Albero dei Focus</span>
         </button>
-        <button class="nav-item" data-view="events" title="Eventi &amp; Decisioni">
-          <span class="nav-ico">📰</span><span class="nav-lbl">Eventi &amp; Decisioni</span>
+        <button class="nav-item" data-view="events" data-i18n-title="nav_events" title="Eventi & Decisioni">
+          <span class="nav-ico" data-module-icon="events" data-icon-size="20"></span>
+          <span class="nav-lbl" data-i18n="nav_events">Eventi &amp; Decisioni</span>
         </button>
-        <button class="nav-item" data-view="loc" title="Localizzazione">
-          <span class="nav-ico">🌐</span><span class="nav-lbl">Localizzazione (.yml)</span>
-        </button>
-
-        <div class="nav-group-lbl" style="margin-top:8px">Grafica &amp; UI Globale</div>
-        <button class="nav-item" data-view="gui" title="Schermate GUI (.gui)">
-          <span class="nav-ico">🖥</span><span class="nav-lbl">Schermate GUI (.gui)</span>
-        </button>
-        <button class="nav-item" data-view="gfx" title="Icon Composer &amp; Sprite">
-          <span class="nav-ico">✨</span><span class="nav-lbl">Icon Composer &amp; Sprite</span>
+        <button class="nav-item" data-view="loc" data-i18n-title="nav_loc" title="Localizzazione (.yml)">
+          <span class="nav-ico" data-module-icon="loc" data-icon-size="20"></span>
+          <span class="nav-lbl" data-i18n="nav_loc">Localizzazione (.yml)</span>
         </button>
 
-        <div class="nav-group-lbl" style="margin-top:8px">Studio</div>
-        <button class="nav-item" data-view="settings" title="Temi &amp; Aspetto">
-          <span class="nav-ico">🎨</span><span class="nav-lbl">Temi &amp; Aspetto</span>
+        <div class="nav-group-lbl" style="margin-top:8px" data-i18n="grp_world">Mondo &amp; Scenario</div>
+        <button class="nav-item" data-view="map" data-i18n-title="nav_map" title="Mappa del Mondo">
+          <span class="nav-ico" data-module-icon="map" data-icon-size="20"></span>
+          <span class="nav-lbl" data-i18n="nav_map">Mappa del Mondo</span>
         </button>
-        <button class="nav-item" data-view="updates" title="Aggiornamenti &amp; Crediti">
-          <span class="nav-ico">🚀</span><span class="nav-lbl">Aggiornamenti &amp; Crediti</span>
+        <button class="nav-item" data-view="scenario" data-i18n-title="nav_scenario" title="Anno & Scenario">
+          <span class="nav-ico" data-module-icon="scenario" data-icon-size="20"></span>
+          <span class="nav-lbl" data-i18n="nav_scenario">Anno &amp; Scenario</span>
+        </button>
+
+        <div class="nav-group-lbl" style="margin-top:8px" data-i18n="grp_gfx">Grafica &amp; UI Globale</div>
+        <button class="nav-item" data-view="gui" data-i18n-title="nav_gui" title="Schermate GUI (.gui)">
+          <span class="nav-ico" data-module-icon="gui" data-icon-size="20"></span>
+          <span class="nav-lbl" data-i18n="nav_gui">Schermate GUI (.gui)</span>
+        </button>
+        <button class="nav-item" data-view="gfx" data-i18n-title="nav_gfx" title="Icon Composer & Sprite">
+          <span class="nav-ico" data-module-icon="gfx" data-icon-size="20"></span>
+          <span class="nav-lbl" data-i18n="nav_gfx">Icon Composer &amp; Sprite</span>
+        </button>
+
+        <div class="nav-group-lbl" style="margin-top:8px" data-i18n="grp_studio">Studio</div>
+        <button class="nav-item" data-view="settings" data-i18n-title="nav_settings" title="Temi & Aspetto">
+          <span class="nav-ico" data-module-icon="settings" data-icon-size="20"></span>
+          <span class="nav-lbl" data-i18n="nav_settings">Temi &amp; Aspetto</span>
+        </button>
+        <button class="nav-item" data-view="updates" data-i18n-title="nav_updates" title="Aggiornamenti & Crediti">
+          <span class="nav-ico" data-module-icon="updates" data-icon-size="20"></span>
+          <span class="nav-lbl" data-i18n="nav_updates">Aggiornamenti &amp; Crediti</span>
         </button>
       </nav>
 
       <div class="sidebar-footer">
-        <div class="creator-chip">
+        <div class="creator-chip" title="RespectFoxy &amp; AntiGravity">
           <div class="creator-dot"></div>
           <div class="creator-info">
             <strong>RespectFoxy &amp; AntiGravity</strong>
-            <span>MIT · Zero dipendenze</span>
+            <span data-i18n="footer_license">MIT · Zero dipendenze</span>
           </div>
         </div>
       </div>
@@ -80,15 +108,62 @@
       <header class="topbar">
         <div class="topbar-left">
           <h1 id="view-title" class="view-title">Mod Hub</h1>
-          <span id="project-pill" class="pill pill-subtle" title="Nazione attiva">DIE</span>
+          <span id="project-pill" class="pill pill-subtle" data-i18n="no_mod">Nessuna Mod</span>
         </div>
         <div class="topbar-right">
-          <button id="btn-topbar-export" class="btn btn-accent btn-sm" title="Esporta o applica alla Mod da qualsiasi sezione">💾 <span>Esporta / Applica</span></button>
-          <button id="btn-topbar-nation" class="btn btn-sm" title="Cambia nazione attiva">🌍 <span>Cambia Nazione</span></button>
-          <button id="btn-cmd-palette" class="btn btn-ghost btn-sm" title="Command Palette (Ctrl+K)">⌘ <span>Ctrl+K</span></button>
-          <button id="btn-start-tour" class="btn btn-ghost btn-sm" title="Avvia guida interattiva">🧭 <span>Guida</span></button>
-          <button id="btn-guide-drawer" class="icon-btn" title="Aiuto contestuale (?)" aria-label="Aiuto contestuale">?</button>
-          <button id="btn-update-badge" class="btn btn-accent btn-sm hidden">⬆️ <span id="update-badge-txt">Aggiorna</span></button>
+          <span id="drive-speed-pill" class="pill pill-subtle pill-status" data-i18n-title="tt_drive_speed" title="Stato e tempo di risposta cartella Mod / Drive">
+            <span class="status-dot"></span>
+            <span id="drive-speed-txt" data-i18n="status_ready">Pronto</span>
+          </span>
+
+          <div class="lang-seg" role="group" aria-label="Language">
+            <button id="btn-lang-it" class="lang-btn active" title="Italiano">
+              <span data-icon="flag_it"></span><span>IT</span>
+            </button>
+            <button id="btn-lang-en" class="lang-btn" title="English (UK)">
+              <span data-icon="flag_gb"></span><span>EN</span>
+            </button>
+            <button id="btn-lang-more" class="lang-btn lang-btn-ico" data-i18n-title="tt_lang_more" title="Importa o gestisci pacchetti lingua (.json)">
+              <span data-icon="globe" data-icon-size="13"></span>
+            </button>
+          </div>
+
+          <span class="topbar-sep" aria-hidden="true"></span>
+
+          <button id="btn-collab" class="btn btn-sm" data-i18n-title="tt_collab" title="Collaborazione su cartella condivisa (.pf_collab)">
+            <span class="ui-ico" data-icon="collab" data-icon-size="14"></span>
+            <span id="collab-btn-txt" data-i18n="btn_collab">Collabora</span>
+          </button>
+          <button id="btn-mode-toggle" class="btn btn-sm" data-i18n-title="tt_mode_toggle" title="Passa tra Modalità Semplice (visuale) e Avanzata (codice)">
+            <span class="ui-ico" data-icon="mode_simple" data-icon-size="14"></span>
+            <span data-i18n="mode_simple">Semplice</span>
+          </button>
+          <button id="btn-topbar-export" class="btn btn-accent btn-sm" data-i18n-title="tt_export_apply" title="Esporta o applica alla Mod da qualsiasi sezione">
+            <span class="ui-ico" data-icon="save" data-icon-size="14"></span>
+            <span data-i18n="btn_export_apply">Esporta / Applica</span>
+          </button>
+          <button id="btn-topbar-nation" class="btn btn-sm" data-i18n-title="tt_active_nation" title="Cambia nazione attiva">
+            <span class="ui-ico" data-icon="flag" data-icon-size="14"></span>
+            <span data-i18n="btn_change_nation">Cambia Nazione</span>
+          </button>
+
+          <span class="topbar-sep" aria-hidden="true"></span>
+
+          <button id="btn-cmd-palette" class="btn btn-ghost btn-sm" data-i18n-title="tt_cmd_palette" title="Command Palette (Ctrl+K)">
+            <span class="ui-ico" data-icon="command" data-icon-size="13"></span>
+            <span>Ctrl+K</span>
+          </button>
+          <button id="btn-start-tour" class="btn btn-ghost btn-sm" data-i18n-title="tt_start_tour" title="Avvia guida interattiva">
+            <span class="ui-ico" data-icon="compass" data-icon-size="14"></span>
+            <span data-i18n="btn_tour">Guida</span>
+          </button>
+          <button id="btn-guide-drawer" class="icon-btn" data-i18n-title="tt_guide_drawer" title="Aiuto contestuale (?)" aria-label="Contextual help">
+            <span class="ui-ico" data-icon="help" data-icon-size="15"></span>
+          </button>
+          <button id="btn-update-badge" class="btn btn-accent btn-sm hidden">
+            <span class="ui-ico" data-icon="download" data-icon-size="14"></span>
+            <span id="update-badge-txt" data-i18n="btn_update">Aggiorna</span>
+          </button>
         </div>
       </header>
 
@@ -100,8 +175,10 @@
   <!-- Contextual Guide Drawer -->
   <aside id="guide-drawer" class="guide-drawer" aria-hidden="true">
     <div class="drawer-head">
-      <h2 id="guide-drawer-title">Guida Rapida</h2>
-      <button id="btn-close-guide" class="icon-btn" aria-label="Chiudi guida">✕</button>
+      <h2 id="guide-drawer-title" data-i18n="drawer_title">Guida Rapida</h2>
+      <button id="btn-close-guide" class="icon-btn" aria-label="Close guide">
+        <span class="ui-ico" data-icon="close" data-icon-size="15"></span>
+      </button>
     </div>
     <div id="guide-drawer-body" class="drawer-body"></div>
   </aside>
@@ -109,7 +186,7 @@
   <!-- Command Palette Modal -->
   <div id="cmd-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Command Palette">
     <div class="modal-card cmd-card">
-      <input id="cmd-input" type="text" class="cmd-input" placeholder="Cerca modulo, nazione o azione... (Esc per chiudere)" autocomplete="off">
+      <input id="cmd-input" type="text" class="cmd-input" data-i18n-placeholder="cmd_placeholder" placeholder="Cerca modulo, nazione o azione... (Esc per chiudere)" autocomplete="off">
       <div id="cmd-list" class="cmd-list"></div>
     </div>
   </div>
@@ -117,14 +194,14 @@
   <!-- Interactive Guided Tour Overlay -->
   <div id="tour-overlay" class="tour-overlay hidden" role="dialog" aria-modal="true">
     <div class="tour-card">
-      <div class="tour-step" id="tour-step-lbl">Passo 1 di 5</div>
-      <h3 id="tour-title">Benvenuto in Pax Ferrea Studio</h3>
+      <div class="tour-step" id="tour-step-lbl"></div>
+      <h3 id="tour-title"></h3>
       <p id="tour-desc"></p>
       <div class="tour-actions">
-        <button id="tour-skip" class="btn btn-ghost btn-sm">Salta</button>
+        <button id="tour-skip" class="btn btn-ghost btn-sm" data-i18n="tour_skip">Salta</button>
         <div style="flex:1"></div>
-        <button id="tour-prev" class="btn btn-ghost btn-sm">Indietro</button>
-        <button id="tour-next" class="btn btn-accent btn-sm">Avanti</button>
+        <button id="tour-prev" class="btn btn-ghost btn-sm" data-i18n="tour_prev">Indietro</button>
+        <button id="tour-next" class="btn btn-accent btn-sm" data-i18n="tour_next">Avanti</button>
       </div>
     </div>
   </div>
@@ -133,11 +210,17 @@
   <div id="toasts" class="toasts" aria-live="polite"></div>
 
   <script src="js/store.js"></script>
+  <script src="js/icons.js"></script>
+  <script src="js/i18n_en.js"></script>
   <script src="js/focus_studio.js"></script>
   <script src="js/gfx_studio.js"></script>
   <script src="js/nation_events.js"></script>
   <script src="js/localisation.js"></script>
+  <script src="js/mod_inspector.js"></script>
+  <script src="js/collab.js"></script>
   <script src="js/guide_themes.js"></script>
+  <script src="js/map_studio.js"></script>
+  <script src="js/scenario_studio.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

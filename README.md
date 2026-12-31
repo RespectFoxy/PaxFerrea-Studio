@@ -40,3 +40,12 @@ Genera automaticamente:
 - **AntiGravity** — Architettura Software & Sviluppo
 
 Distribuito sotto licenza [MIT](./LICENSE). Consulta il [Disclaimer Legale](./DISCLAIMER.md).
+
+## 🛡️ Guida all'installazione (Avviso Windows SmartScreen)
+
+Se al primo avvio di `PaxFerreaStudio_Setup.exe` Windows mostra la schermata blu **«PC protetto da Windows»** (*Windows Defender SmartScreen*):
+
+- **Perché succede:** è del tutto normale per le app indipendenti open-source (licenza MIT) che non acquistano un certificato commerciale di firma digitale (*Code Signing*).
+- **Come procedere in 2 clic:**
+  1. Clicca su **«Ulteriori informazioni»**
+  2. Clicca su **«Esegui comunque»**

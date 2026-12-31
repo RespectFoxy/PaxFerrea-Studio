@@ -30,12 +30,17 @@
     selectedId: null,
     hiddenIds: new Set(),
     zoom: 0.72,
+    panX: 32,
+    panY: 32,
     resW: 1920,
     resH: 1080,
     simMode: false,
     snapGrid: true,
     undoStack: [],
-    treeQ: ''
+    treeQ: '',
+    fsMode: false,
+    leftOpen: true,
+    rightOpen: true
   };
 
   const PRESETS = {
@@ -68,22 +73,70 @@
 
   window.renderGuiView = async function (root) {
     if (!guiState.docPath) {
-      root.innerHTML = `<div class="card"><h3>Menu Schermate GUI (.gui)</h3><p style="color:var(--text-muted);margin-top:-6px">Scegli la schermata di Hearts of Iron IV da ispezionare e modificare visivamente.</p><div style="display:flex;gap:8px;margin-bottom:12px"><input id="gm-q" type="text" placeholder="Cerca schermata (es. politics, topbar, decision, focus)..." style="max-width:420px"></div><div id="gm-content">Caricamento schermate...</div></div>`;
+      let activeCat = guiState.browserCat || 'CORE';
+      let activeSrc = guiState.browserSrc || 'all';
+      let showAll = false;
+      root.innerHTML = `<div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+          <div>
+            <h3 style="margin:0">Menu Schermate GUI (.gui)</h3>
+            <p style="color:var(--text-muted);margin:2px 0 0;font-size:0.82rem">Scegli la schermata di Hearts of Iron IV da ispezionare e modificare visivamente.</p>
+          </div>
+          <div style="display:flex;gap:4px">
+            <button class="btn btn-sm ${activeSrc==='all'?'btn-accent':''}" data-gsrc="all">Tutte</button>
+            <button class="btn btn-sm ${activeSrc==='mod'?'btn-accent':''}" data-gsrc="mod">Solo Mod</button>
+            <button class="btn btn-sm ${activeSrc==='vanilla'?'btn-accent':''}" data-gsrc="vanilla">Solo Vanilla</button>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;margin-bottom:10px">
+          <input id="gm-q" type="text" placeholder="Cerca schermata (es. focus, politics, topbar, decision, air, navy)..." style="max-width:480px">
+        </div>
+        <div id="gm-cats" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px"></div>
+        <div id="gm-content">Caricamento schermate...</div>
+      </div>`;
       if (!guiState.files.length) {
         const res = await fetch('/api/gfx/guis').then(r => r.json());
         if (res.ok) guiState.files = res.files || [];
       }
       const drawMenu = () => {
         const q = (document.getElementById('gm-q').value || '').toLowerCase();
+        const catsEl = document.getElementById('gm-cats');
         const cont = document.getElementById('gm-content');
-        const filtered = guiState.files.filter(f => !q || f.name.toLowerCase().includes(q) || (f.category||'').toLowerCase().includes(q) || (f.desc||'').toLowerCase().includes(q));
-        if (!filtered.length) { cont.innerHTML = '<p style="color:var(--text-dim)">Nessuna schermata .gui trovata. Collega la cartella Mod o Vanilla nel Mod Hub.</p>'; return; }
+        const bySrc = guiState.files.filter(f => activeSrc === 'all' || f.source === activeSrc);
+        const catCounts = {};
+        let coreCount = 0;
+        bySrc.forEach(f => {
+          if (f.is_core) coreCount++;
+          const c = f.category || 'Componenti Minori';
+          catCounts[c] = (catCounts[c] || 0) + 1;
+        });
+        const catOrder = Object.keys(catCounts).sort((a, b) => catCounts[b] - catCounts[a]);
+        catsEl.innerHTML = [
+          `<button class="subtab ${activeCat==='CORE'?'active':''}" data-gcat="CORE">⭐ Principali (${coreCount})</button>`,
+          ...catOrder.map(c => `<button class="subtab ${activeCat===c?'active':''}" data-gcat="${PFS.escapeHtml(c)}">${PFS.escapeHtml(c)} (${catCounts[c]})</button>`),
+          `<button class="subtab ${activeCat==='ALL'?'active':''}" data-gcat="ALL">Tutte (${bySrc.length})</button>`
+        ].join('');
+        catsEl.querySelectorAll('[data-gcat]').forEach(b => b.onclick = () => {
+          activeCat = b.dataset.gcat; guiState.browserCat = activeCat; showAll = false; drawMenu();
+        });
+
+        const filtered = bySrc.filter(f => {
+          const matchQ = !q || f.name.toLowerCase().includes(q) || (f.friendly_name||'').toLowerCase().includes(q) || (f.category||'').toLowerCase().includes(q) || (f.desc||'').toLowerCase().includes(q);
+          if (!matchQ) return false;
+          if (q) return true;
+          if (activeCat === 'ALL') return true;
+          if (activeCat === 'CORE') return !!f.is_core;
+          return (f.category || 'Componenti Minori') === activeCat;
+        });
+        if (!filtered.length) { cont.innerHTML = '<p style="color:var(--text-dim)">Nessuna schermata .gui trovata con questo filtro.</p>'; return; }
+        const limit = (showAll || q || activeCat !== 'ALL') ? filtered.length : 80;
+        const visible = filtered.slice(0, limit);
         const groups = {};
-        filtered.forEach(f => { const c = f.category || 'Altro'; (groups[c] = groups[c] || []).push(f); });
+        visible.forEach(f => { const c = f.category || 'Componenti Minori'; (groups[c] = groups[c] || []).push(f); });
         cont.innerHTML = Object.keys(groups).sort().map(cat => `
           <h4 style="color:var(--accent-2);margin:14px 0 8px;border-bottom:1px solid var(--border);padding-bottom:4px">${PFS.escapeHtml(cat)} (${groups[cat].length})</h4>
           <div class="gui-menu-grid">
-            ${groups[cat].slice(0, 24).map(f => `
+            ${groups[cat].map(f => `
               <button class="gui-menu-card gm-open" data-p="${PFS.escapeHtml(f.path)}">
                 <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
                   <strong>${PFS.escapeHtml(f.icon || '🪟')} ${PFS.escapeHtml(f.friendly_name || f.name)}</strong>
@@ -94,7 +147,9 @@
               </button>
             `).join('')}
           </div>
-        `).join('');
+        `).join('') + (filtered.length > limit ? `<div style="text-align:center;margin-top:14px"><button class="btn btn-accent btn-sm" id="gm-show-all">Mostra tutte le ${filtered.length} schermate</button></div>` : '');
+        const sa = document.getElementById('gm-show-all');
+        if (sa) sa.onclick = () => { showAll = true; drawMenu(); };
         cont.querySelectorAll('.gm-open').forEach(b => {
           b.onclick = async () => {
             const d = await fetch('/api/gfx/gui-detail?path=' + encodeURIComponent(b.dataset.p)).then(r => r.json());
@@ -106,6 +161,11 @@
           };
         });
       };
+      root.querySelectorAll('[data-gsrc]').forEach(b => b.onclick = () => {
+        activeSrc = b.dataset.gsrc; guiState.browserSrc = activeSrc;
+        root.querySelectorAll('[data-gsrc]').forEach(x => x.classList.toggle('btn-accent', x === b));
+        drawMenu();
+      });
       document.getElementById('gm-q').oninput = drawMenu;
       drawMenu();
       return;
@@ -183,64 +243,118 @@
 
   async function renderGuiEditor(body) {
     body.innerHTML = `
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px">
-        <select id="ge-file" style="max-width:290px"><option value="">Scegli file .gui...</option></select>
-        <select id="ge-win" style="max-width:240px"><option value="0">Finestra 1</option></select>
+      <div class="${guiState.fsMode ? 'fs-workspace' : ''}" id="gui-fs-wrap" style="display:flex;flex-direction:column;gap:8px">
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+        <button class="btn btn-sm" id="ge-pick-screen" title="Scegli schermata da menu categorizzato">🧭 Schermata: <strong>${PFS.escapeHtml(guiState.docName ? guiState.docName.replace(/\.gui$/i,'').replace(/_/g,' ') : 'Scegli...')}</strong> ▾</button>
         <button class="btn btn-sm ${!guiState.simMode?'btn-accent':''}" id="ge-mode-edit">✏ Modifica</button>
         <button class="btn btn-sm ${guiState.simMode?'btn-accent':''}" id="ge-mode-sim">▶ Simula</button>
         <button class="btn btn-sm" id="ge-zout">−</button>
         <span class="pill pill-subtle" id="ge-zlbl">${Math.round(guiState.zoom*100)}%</span>
         <button class="btn btn-sm" id="ge-zin">＋</button>
-        <button class="btn btn-sm" id="ge-snap">${guiState.snapGrid?'⊞ Griglia ON':'⊞ Griglia OFF'}</button>
+        <button class="btn btn-sm" id="ge-fit" title="Centra e adatta la finestra">⌖ Centra</button>
+        <button class="btn btn-sm" id="ge-snap">${guiState.snapGrid?'⊞ Griglia':'⊞ Libera'}</button>
         <button class="btn btn-sm" id="ge-undo" ${guiState.undoStack.length?'':'disabled'}>↶ Undo</button>
         <div style="flex:1"></div>
-        <button class="btn btn-accent btn-sm" id="ge-save">💾 Salva .gui nella Mod</button>
+        <button class="btn btn-sm" id="ge-tog-l">${guiState.leftOpen?'◀ Sezioni':'▶ Sezioni'}</button>
+        <button class="btn btn-sm" id="ge-tog-r">${guiState.rightOpen?'Proprietà ▶':'◀ Proprietà'}</button>
+        <button class="btn btn-accent btn-sm" id="ge-fs">${guiState.fsMode?'⛶ Esci':'⛶ Fullscreen'}</button>
+        <button class="btn btn-accent btn-sm" id="ge-save">💾 Salva</button>
       </div>
-      <div class="gui-editor-layout">
-        <div class="gui-tree-panel">
+      <div class="gui-editor-layout" style="grid-template-columns:${guiState.leftOpen?'240px ':''}minmax(0,1fr)${guiState.rightOpen?' 300px':''};flex:1;min-height:0">
+        <div class="gui-tree-panel ${guiState.leftOpen?'':'fs-drawer-collapsed'}">
           <input id="ge-tree-q" type="text" placeholder="Filtra elementi..." value="${PFS.escapeHtml(guiState.treeQ)}">
           <div style="display:flex;gap:4px">
             <button class="btn btn-sm" id="ge-add-ico" style="flex:1">+ Img</button>
             <button class="btn btn-sm" id="ge-add-btn" style="flex:1">+ Btn</button>
             <button class="btn btn-sm" id="ge-add-txt" style="flex:1">+ Txt</button>
           </div>
-          <div id="ge-tree" style="display:flex;flex-direction:column;gap:3px"></div>
+          <button class="btn btn-sm" id="ge-hide-tut" title="Nascondi icone tutorial e debug">✨ Nascondi Tutorial/Debug</button>
+          <div id="ge-tree" style="display:flex;flex-direction:column;gap:5px"></div>
         </div>
         <div class="gui-stage-wrap" id="ge-stage-wrap">
           <div class="gui-stage" id="ge-stage"></div>
         </div>
-        <div class="gui-props-panel" id="ge-props"></div>
+        <div class="gui-props-panel ${guiState.rightOpen?'':'fs-drawer-collapsed'}" id="ge-props" style="box-sizing:border-box;overflow-x:hidden"></div>
+      </div>
       </div>
     `;
 
-    const selFile = document.getElementById('ge-file');
     if (!guiState.files.length) {
       const res = await fetch('/api/gfx/guis').then(r => r.json());
       if (res.ok) guiState.files = res.files || [];
     }
-    selFile.innerHTML = '<option value="">— Scegli schermata .gui —</option>' +
-      guiState.files.map(f => `<option value="${PFS.escapeHtml(f.path)}" ${f.path===guiState.docPath?'selected':''}>[${f.source}] ${PFS.escapeHtml(f.name)}</option>`).join('');
-
-    selFile.onchange = async () => {
-      if (!selFile.value) return;
-      const d = await fetch('/api/gfx/gui-detail?path=' + encodeURIComponent(selFile.value)).then(r => r.json());
-      if (!d.ok) return PFS.toast(d.error || 'Errore lettura .gui', 'err');
-      guiState.docPath = d.path;
-      guiState.docName = d.name;
-      guiState.windows = d.windows || [];
-      guiState.winIdx = 0;
-      guiState.sprites = d.sprites || {};
-      guiState.loc = d.loc || {};
-      guiState.selectedId = guiState.windows[0] ? guiState.windows[0]._id : null;
-      guiState.undoStack = [];
-      renderGuiAll();
+    const pickBtn = document.getElementById('ge-pick-screen');
+    if (pickBtn) pickBtn.onclick = () => {
+      guiState.docPath = '';
+      window.renderGuiView(document.getElementById('viewport'));
     };
 
     document.getElementById('ge-mode-edit').onclick = () => { guiState.simMode = false; renderGuiEditor(body); };
     document.getElementById('ge-mode-sim').onclick = () => { guiState.simMode = true; renderGuiEditor(body); };
-    document.getElementById('ge-zout').onclick = () => { guiState.zoom = Math.max(0.25, guiState.zoom - 0.1); renderGuiCanvas(); };
-    document.getElementById('ge-zin').onclick = () => { guiState.zoom = Math.min(2.0, guiState.zoom + 0.1); renderGuiCanvas(); };
+    const applyGuiTransform = () => {
+      const stage = document.getElementById('ge-stage');
+      const lbl = document.getElementById('ge-zlbl');
+      if (stage) stage.style.transform = `translate3d(${guiState.panX}px,${guiState.panY}px,0) scale(${guiState.zoom})`;
+      if (lbl) lbl.textContent = Math.round(guiState.zoom * 100) + '%';
+    };
+    const fitGuiStage = () => {
+      const wrap = document.getElementById('ge-stage-wrap');
+      const stage = document.getElementById('ge-stage');
+      if (!wrap || !stage) return;
+      const sw = parseFloat(stage.style.width) || 760;
+      const sh = parseFloat(stage.style.height) || 480;
+      const z = Math.max(0.15, Math.min(2.0, Math.min((wrap.clientWidth - 48) / sw, (wrap.clientHeight - 48) / sh)));
+      guiState.zoom = +z.toFixed(2);
+      guiState.panX = Math.round((wrap.clientWidth - sw * guiState.zoom) / 2);
+      guiState.panY = Math.round((wrap.clientHeight - sh * guiState.zoom) / 2);
+      applyGuiTransform();
+    };
+    document.getElementById('ge-zout').onclick = () => { guiState.zoom = Math.max(0.1, +(guiState.zoom / 1.18).toFixed(2)); applyGuiTransform(); };
+    document.getElementById('ge-zin').onclick = () => { guiState.zoom = Math.min(4.0, +(guiState.zoom * 1.18).toFixed(2)); applyGuiTransform(); };
+    const fitBtn = document.getElementById('ge-fit');
+    if (fitBtn) fitBtn.onclick = fitGuiStage;
+
+    const stageWrap = document.getElementById('ge-stage-wrap');
+    if (stageWrap) {
+      stageWrap.onwheel = e => {
+        e.preventDefault();
+        const rect = stageWrap.getBoundingClientRect();
+        const mx = e.clientX - rect.left;
+        const my = e.clientY - rect.top;
+        const oldZ = guiState.zoom;
+        const newZ = Math.max(0.1, Math.min(4.0, +(oldZ * (e.deltaY > 0 ? 0.88 : 1.14)).toFixed(3)));
+        const ratio = newZ / oldZ;
+        guiState.panX = mx - (mx - guiState.panX) * ratio;
+        guiState.panY = my - (my - guiState.panY) * ratio;
+        guiState.zoom = newZ;
+        applyGuiTransform();
+      };
+      let gPan = null;
+      let gRaf = false;
+      stageWrap.onmousedown = e => {
+        if (e.button !== 0 && e.button !== 1) return;
+        if (e.target.closest('.gui-el, .resize-handle')) return;
+        e.preventDefault();
+        gPan = { sx: e.clientX, sy: e.clientY, ox: guiState.panX, oy: guiState.panY };
+        stageWrap.classList.add('is-panning');
+      };
+      window.addEventListener('mousemove', e => {
+        if (!gPan) return;
+        guiState.panX = gPan.ox + (e.clientX - gPan.sx);
+        guiState.panY = gPan.oy + (e.clientY - gPan.sy);
+        if (!gRaf) { gRaf = true; requestAnimationFrame(() => { gRaf = false; applyGuiTransform(); }); }
+      });
+      window.addEventListener('mouseup', () => {
+        if (gPan) { gPan = null; stageWrap.classList.remove('is-panning'); }
+      });
+    }
     document.getElementById('ge-snap').onclick = () => { guiState.snapGrid = !guiState.snapGrid; renderGuiEditor(body); };
+    const fsBtn = document.getElementById('ge-fs');
+    if (fsBtn) fsBtn.onclick = () => { guiState.fsMode = !guiState.fsMode; renderGuiEditor(body); };
+    const tlBtn = document.getElementById('ge-tog-l');
+    if (tlBtn) tlBtn.onclick = () => { guiState.leftOpen = !guiState.leftOpen; renderGuiEditor(body); };
+    const trBtn = document.getElementById('ge-tog-r');
+    if (trBtn) trBtn.onclick = () => { guiState.rightOpen = !guiState.rightOpen; renderGuiEditor(body); };
     document.getElementById('ge-undo').onclick = () => {
       if (!guiState.undoStack.length) return;
       guiState.windows = JSON.parse(guiState.undoStack.pop());
@@ -265,6 +379,19 @@
     document.getElementById('ge-add-ico').onclick = () => addChild('iconType');
     document.getElementById('ge-add-btn').onclick = () => addChild('buttonType');
     document.getElementById('ge-add-txt').onclick = () => addChild('instantTextBoxType');
+    const htBtn = document.getElementById('ge-hide-tut');
+    if (htBtn) htBtn.onclick = () => {
+      const win = guiState.windows[guiState.winIdx]; if (!win) return;
+      let count = 0;
+      const walk = n => {
+        const nm = (n.name || '').toLowerCase();
+        if (nm.includes('tutorial') || nm.includes('debug')) { guiState.hiddenIds.add(n._id); count++; }
+        (n.children || []).forEach(walk);
+      };
+      walk(win);
+      PFS.toast(count ? `Nascosti ${count} elementi tutorial/debug.` : 'Nessun elemento tutorial/debug trovato.', 'ok');
+      renderGuiAll();
+    };
 
     document.getElementById('ge-save').onclick = async () => {
       if (!guiState.docName || !guiState.windows.length) return PFS.toast('Apri prima un file .gui', 'err');
@@ -294,28 +421,62 @@
     renderGuiProps();
   }
 
+  function classifyGuiNode(node) {
+    const nt = (node.type || '').toLowerCase();
+    const nm = (node.name || '').toLowerCase();
+    const friendly = (node.name || node.type || 'Elemento').replace(/_/g, ' ');
+    if (nm.includes('background') || nm.includes('_bg') || nm.includes('frame') || nm.includes('border') || nm.includes('stripes'))
+      return { sec: 'bg', secLbl: '🖼️ Sfondi & Cornici', friendly, desc: 'Immagine di sfondo, cornice o decorazione.' };
+    if (nt.includes('button') || nm.includes('btn') || nm.includes('close') || nm.includes('zoom') || nm.includes('clear'))
+      return { sec: 'btn', secLbl: '🔘 Bottoni & Controlli', friendly, desc: 'Pulsante interattivo cliccabile in gioco.' };
+    if (nt.includes('text') || nt.includes('editbox') || nm.includes('title') || nm.includes('desc'))
+      return { sec: 'txt', secLbl: '🔤 Testi & Titoli', friendly, desc: 'Testo, etichetta o campo di ricerca.' };
+    if (nt.includes('icon') || nm.includes('glow') || nm.includes('flag') || nm.includes('portrait'))
+      return { sec: 'ico', secLbl: '✨ Icone & Immagini', friendly, desc: 'Icona, bandiera, ritratto o effetto grafico.' };
+    return { sec: 'box', secLbl: '📦 Riquadri & Sezioni', friendly, desc: 'Contenitore che raggruppa altri elementi.' };
+  }
+
   function renderGuiTree() {
     const el = document.getElementById('ge-tree'); if (!el) return;
     const win = guiState.windows[guiState.winIdx];
     if (!win) { el.innerHTML = '<div style="color:var(--text-dim);font-size:0.78rem;padding:8px">Seleziona una schermata .gui in alto per visualizzarla graficamente.</div>'; return; }
     const q = (guiState.treeQ || '').toLowerCase();
-    const out = [];
-    const walk = (node, depth) => {
-      const name = node.name || node.type || '';
-      if (!q || name.toLowerCase().includes(q) || (node.type||'').toLowerCase().includes(q)) {
-        const spName = (node.props && (node.props.spriteType || node.props.quadTextureSprite)) || '';
-        const sp = guiState.sprites[spName];
-        const ico = sp && sp.img_url ? `<img src="${sp.img_url}">` : (node.type==='buttonType'?'🔘':node.type==='instantTextBoxType'?'T':'📦');
-        out.push(`<div class="gui-tree-item ${node._id===guiState.selectedId?'selected':''}" data-id="${node._id}" style="margin-left:${Math.min(depth,5)*10}px">
-          <span class="gui-tree-thumb">${ico}</span>
-          <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${PFS.escapeHtml(name)}</span>
-          <span class="ge-eye" data-id="${node._id}" style="opacity:${guiState.hiddenIds.has(node._id)?0.35:0.9}">👁</span>
-        </div>`);
-      }
-      (node.children || []).forEach(c => walk(c, depth + 1));
+    const isAdv = PFS.prefs && PFS.prefs.mode === 'advanced';
+    const order = ['bg', 'btn', 'txt', 'ico', 'box'];
+    const labels = {
+      bg: '🖼️ Sfondi & Cornici',
+      btn: '🔘 Bottoni & Controlli',
+      txt: '🔤 Testi & Titoli',
+      ico: '✨ Icone & Immagini',
+      box: '📦 Riquadri & Sezioni'
     };
-    walk(win, 0);
-    el.innerHTML = out.join('');
+    const groups = { bg: [], btn: [], txt: [], ico: [], box: [] };
+    const walk = node => {
+      const name = node.name || node.type || '';
+      const info = classifyGuiNode(node);
+      if (!q || name.toLowerCase().includes(q) || info.friendly.toLowerCase().includes(q) || (node.type||'').toLowerCase().includes(q)) {
+        groups[info.sec].push({ node, info });
+      }
+      (node.children || []).forEach(c => walk(c));
+    };
+    walk(win);
+    el.innerHTML = order.filter(k => groups[k].length).map(k => `
+      <details open style="border:1px solid var(--border);border-radius:7px;background:rgba(0,0,0,0.18);padding:4px">
+        <summary style="cursor:pointer;font-size:0.75rem;font-weight:700;color:var(--accent-2);padding:3px 4px">${labels[k]} <span style="color:var(--text-dim)">(${groups[k].length})</span></summary>
+        <div style="display:flex;flex-direction:column;gap:2px;margin-top:3px">
+          ${groups[k].map(({ node, info }) => {
+            const spName = (node.props && (node.props.spriteType || node.props.quadTextureSprite)) || '';
+            const sp = guiState.sprites[spName];
+            const ico = sp && sp.img_url ? `<img src="${sp.img_url}" onerror="this.style.display='none'">` : (k==='btn'?'🔘':k==='txt'?'T':k==='bg'?'🖼️':k==='ico'?'✨':'📦');
+            return `<div class="gui-tree-item ${node._id===guiState.selectedId?'selected':''}" data-id="${node._id}" title="${PFS.escapeHtml(info.desc + ' (' + (node.name||'') + ')')}">
+              <span class="gui-tree-thumb">${ico}</span>
+              <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:0.76rem">${PFS.escapeHtml(isAdv ? (node.name || info.friendly) : info.friendly)}</span>
+              <span class="ge-eye" data-id="${node._id}" style="opacity:${guiState.hiddenIds.has(node._id)?0.35:0.9}">👁</span>
+            </div>`;
+          }).join('')}
+        </div>
+      </details>
+    `).join('');
     el.querySelectorAll('.gui-tree-item').forEach(item => {
       item.onclick = () => { guiState.selectedId = item.dataset.id; renderGuiAll(); };
     });
@@ -347,7 +508,7 @@
     const sh = Math.max(360, Math.round(rootBox.height));
     stage.style.width = sw + 'px';
     stage.style.height = sh + 'px';
-    stage.style.transform = `scale(${guiState.zoom})`;
+    stage.style.transform = `translate3d(${guiState.panX}px,${guiState.panY}px,0) scale(${guiState.zoom})`;
 
     const buildEl = (node, pw, ph, isRoot) => {
       if (guiState.hiddenIds.has(node._id)) return null;
@@ -367,6 +528,7 @@
       if (sp && sp.img_url) {
         const img = document.createElement('img');
         img.src = sp.img_url + '&frame=' + (p.frame || 1);
+        img.onerror = () => { img.style.display = 'none'; div.classList.add('wireframe'); };
         div.appendChild(img);
         if (guiState.simMode && nt.includes('button') && (sp.noOfFrames || 1) >= 2) {
           div.onmouseenter = () => img.src = sp.img_url + '&frame=2';
@@ -696,38 +858,40 @@
 
   // ==================== 3. SPRITE & TEXTURE BROWSER ====================
   async function renderSprites(body) {
+    const CATS = [
+      { id: 'all', lbl: 'Tutti', desc: 'Tutti gli sprite e le texture registrate nella Mod e in HOI4 Vanilla.' },
+      { id: 'goals', lbl: '🌳 Focus', desc: 'Icone per gli Alberi dei Focus Nazionali (96×96, cartella gfx/interface/goals).' },
+      { id: 'ideas', lbl: '✨ Spiriti & Leggi', desc: 'Icone per Spiriti Nazionali, Leggi, Consiglieri e MIO.' },
+      { id: 'portraits', lbl: '👤 Ritratti', desc: 'Ritratti di leader, generali, ammiragli, operativi e scienziati.' },
+      { id: 'events', lbl: '📰 Eventi', desc: 'Immagini fotografiche per finestre eventi e giornali.' },
+      { id: 'decisions', lbl: '📜 Decisioni', desc: 'Icone e banner per decisioni nazionali e categorie.' },
+      { id: 'tech', lbl: '🔬 Tech & Mezzi', desc: 'Icone di tecnologie, dottrine, carri, aerei e navi.' },
+      { id: 'units', lbl: '⚔️ Unità & Tratti', desc: 'Pedine divisioni, battaglioni, tratti e medaglie.' },
+      { id: 'flags', lbl: '🏳 Bandiere & Ideologie', desc: 'Simboli delle ideologie, autonomie, fazioni e bandiere.' },
+      { id: 'gui', lbl: '🖥 Interfaccia & Bottoni', desc: 'Sfondi, cornici, bottoni ed elementi grafici delle finestre .gui.' }
+    ];
+    let curCat = 'all';
+    let curPage = 0;
+    const pageSize = 120;
+    let totalItems = 0;
+
     body.innerHTML = `
       <div class="card">
-        <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+        <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;align-items:center">
           <input id="sp-q" type="text" placeholder="Cerca sprite (.gfx / .dds / .tga)..." style="max-width:340px">
-          <select id="sp-cat" style="width:150px">
-            <option value="all">Tutti</option>
-            <option value="goals">Focus / Goals</option>
-            <option value="ideas">Ideas / Spirits</option>
-            <option value="gui">GUI &amp; Altro</option>
-          </select>
           <button class="btn btn-accent btn-sm" id="sp-search">Cerca</button>
           <span id="sp-meta" class="pill pill-subtle"></span>
+          <div style="flex:1"></div>
+          <div id="sp-pager-top" style="display:flex;gap:4px;align-items:center"></div>
         </div>
-        <div id="sp-grid" class="gfx-picker-grid" style="max-height:520px">Caricamento...</div>
+        <div id="sp-cats" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"></div>
+        <div id="sp-cat-desc" style="font-size:0.78rem;color:var(--text-muted);margin-bottom:10px;padding:6px 10px;background:rgba(255,255,255,0.03);border-left:3px solid var(--accent);border-radius:4px"></div>
+        <div id="sp-grid" class="gfx-picker-grid" style="max-height:62vh;overflow-y:auto">Caricamento...</div>
+        <div style="display:flex;justify-content:center;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap" id="sp-pager-bot"></div>
       </div>
     `;
-    const load = async () => {
-      const q = document.getElementById('sp-q').value || '';
-      const cat = document.getElementById('sp-cat').value || 'all';
-      const res = await fetch(`/api/gfx/sprites?q=${encodeURIComponent(q)}&cat=${cat}&limit=100`).then(r => r.json());
-      const grid = document.getElementById('sp-grid');
-      document.getElementById('sp-meta').textContent = res.ok ? `${res.total} totali` : '';
-      if (!res.ok || !res.sprites || !res.sprites.length) {
-        grid.innerHTML = '<p style="color:var(--text-dim);grid-column:1/-1">Nessuno sprite trovato.</p>';
-        return;
-      }
-      grid.innerHTML = res.sprites.map(s => `
-        <button class="gfx-tile sp-item" data-name="${PFS.escapeHtml(s.name)}" title="Clicca per aprire nell'Icon Composer">
-          <img src="${s.img_url}" loading="lazy" onerror="this.style.opacity='0.2'">
-          <span>${PFS.escapeHtml(s.name)}</span>
-        </button>
-      `).join('');
+
+    const bindTiles = (grid) => {
       grid.querySelectorAll('.sp-item').forEach(b => {
         b.onclick = () => {
           compState.name = b.dataset.name;
@@ -737,9 +901,65 @@
         };
       });
     };
-    document.getElementById('sp-search').onclick = load;
-    document.getElementById('sp-cat').onchange = load;
-    document.getElementById('sp-q').onkeydown = e => { if (e.key === 'Enter') load(); };
-    load();
+
+    const drawPager = (totalPages) => {
+      const html = `
+        <button class="btn btn-sm sp-pg" data-pg="0" ${curPage<=0?'disabled':''}>⏮</button>
+        <button class="btn btn-sm sp-pg" data-pg="${curPage-1}" ${curPage<=0?'disabled':''}>◀ Prec</button>
+        <span class="pill pill-subtle">Pagina ${curPage + 1} / ${totalPages}</span>
+        <button class="btn btn-sm sp-pg" data-pg="${curPage+1}" ${curPage+1>=totalPages?'disabled':''}>Succ ▶</button>
+        <button class="btn btn-sm sp-pg" data-pg="${totalPages-1}" ${curPage+1>=totalPages?'disabled':''}>⏭</button>
+        ${(curPage + 1 < totalPages) ? `<button class="btn btn-accent btn-sm" id="sp-load-more">⬇ Carica altri +${pageSize}</button>` : ''}
+      `;
+      document.getElementById('sp-pager-top').innerHTML = html;
+      document.getElementById('sp-pager-bot').innerHTML = html;
+      body.querySelectorAll('.sp-pg').forEach(b => b.onclick = () => {
+        curPage = Math.max(0, Math.min(totalPages - 1, parseInt(b.dataset.pg, 10) || 0));
+        load(false);
+      });
+      body.querySelectorAll('#sp-load-more').forEach(b => b.onclick = () => {
+        curPage++;
+        load(true);
+      });
+    };
+
+    const load = async (append) => {
+      const q = document.getElementById('sp-q').value || '';
+      const offset = curPage * pageSize;
+      const res = await fetch(`/api/gfx/sprites?q=${encodeURIComponent(q)}&cat=${curCat}&limit=${pageSize}&offset=${offset}`).then(r => r.json());
+      const grid = document.getElementById('sp-grid');
+      totalItems = res.ok ? (res.total || 0) : 0;
+      const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+      document.getElementById('sp-meta').textContent = res.ok ? `${totalItems} sprite totali` : '';
+
+      const counts = (res && res.counts) ? res.counts : {};
+      const catsEl = document.getElementById('sp-cats');
+      catsEl.innerHTML = CATS.map(c => `<button class="subtab ${curCat===c.id?'active':''}" data-sc="${c.id}">${c.lbl} (${counts[c.id] || 0})</button>`).join('');
+      catsEl.querySelectorAll('[data-sc]').forEach(b => b.onclick = () => {
+        curCat = b.dataset.sc; curPage = 0; load(false);
+      });
+      const cMeta = CATS.find(c => c.id === curCat) || CATS[0];
+      document.getElementById('sp-cat-desc').textContent = cMeta.desc;
+
+      if (!res.ok || !res.sprites || !res.sprites.length) {
+        if (!append) grid.innerHTML = '<p style="color:var(--text-dim);grid-column:1/-1">Nessuno sprite trovato in questa categoria.</p>';
+        drawPager(totalPages);
+        return;
+      }
+      const chunk = res.sprites.map(s => `
+        <button class="gfx-tile sp-item" data-name="${PFS.escapeHtml(s.name)}" title="Clicca per aprire nell'Icon Composer">
+          <img src="${s.img_url}" loading="lazy" onerror="this.style.opacity='0.2'">
+          <span>${PFS.escapeHtml(s.name)}</span>
+        </button>
+      `).join('');
+      if (append) grid.insertAdjacentHTML('beforeend', chunk);
+      else { grid.innerHTML = chunk; grid.scrollTop = 0; }
+      bindTiles(grid);
+      drawPager(totalPages);
+    };
+
+    document.getElementById('sp-search').onclick = () => { curPage = 0; load(false); };
+    document.getElementById('sp-q').onkeydown = e => { if (e.key === 'Enter') { curPage = 0; load(false); } };
+    load(false);
   }
 })();

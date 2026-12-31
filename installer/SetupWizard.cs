@@ -16,7 +16,7 @@ using Microsoft.Win32;
 [assembly: AssemblyCompany("RespectFoxy & AntiGravity")]
 [assembly: AssemblyProduct("Pax Ferrea Studio Setup")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 RespectFoxy & AntiGravity — MIT License")]
-[assembly: AssemblyVersion("3.5.0.0")]
+[assembly: AssemblyVersion("5.6.0.0")]
 
 namespace PaxFerreaSetup
 {
@@ -105,7 +105,9 @@ namespace PaxFerreaSetup
 
     public class SetupForm : Form
     {
-        private const string APP_VER = "3.5.0";
+        private const string APP_VER = "5.6.0";
+        private string _lang = "it";
+        private string L(string it, string en) { return _lang == "en" ? en : it; }
         private readonly bool _autoUpdate;
         private readonly int _waitPid;
         private float _dpi = 1.0f;
@@ -405,6 +407,23 @@ namespace PaxFerreaSetup
             _body.Controls.Add(p);
         }
 
+        private void RefreshLangUi()
+        {
+            _stepNames[0] = L("Benvenuto", "Welcome");
+            _stepNames[1] = L("Licenza & Disclaimer", "License & Disclaimer");
+            _stepNames[2] = L("Crediti & Moduli", "Credits & Modules");
+            _stepNames[3] = L("Destinazione", "Destination");
+            _stepNames[4] = L("Installazione", "Installation");
+            this.Text = "Pax Ferrea Studio v" + APP_VER + (_autoUpdate ? L(" — Aggiornamento Automatico", " — Automatic Update") : L(" — Installazione Ufficiale", " — Official Setup"));
+            _btnCancel.Text = L("Annulla", "Cancel");
+            _btnBack.Text = L("← Indietro", "← Back");
+            _chkAccept.Text = L("Accetto integralmente la Licenza MIT e il Disclaimer Legale", "I accept the MIT License and Legal Disclaimer");
+            _chkDesktop.Text = L("Crea collegamento rapido sul Desktop", "Create Desktop shortcut");
+            _chkStartMenu.Text = L("Crea collegamento nel Menu Start di Windows", "Create Start Menu shortcut");
+            _chkLaunch.Text = L("Avvia Pax Ferrea Studio al termine", "Launch Pax Ferrea Studio when finished");
+            ShowStep(_step);
+        }
+
         private void ShowStep(int step)
         {
             _step = step;
@@ -415,26 +434,50 @@ namespace PaxFerreaSetup
 
             if (step == 0)
             {
-                _hdrTitle.Text = "Benvenuto in Pax Ferrea Studio";
-                _hdrSub.Text = "Suite desktop unificata e standalone per il modding di Hearts of Iron IV";
-                _btnNext.Text = "Inizia →";
+                _hdrTitle.Text = L("Benvenuto in Pax Ferrea Studio", "Welcome to Pax Ferrea Studio");
+                _hdrSub.Text = L("Suite desktop unificata e standalone per il modding di Hearts of Iron IV", "Unified standalone desktop suite for Hearts of Iron IV modding");
+                _btnNext.Text = L("Inizia →", "Start →");
+
+                Label langLbl = new Label();
+                langLbl.UseMnemonic = false;
+                langLbl.Text = L("Lingua / Language:", "Language / Lingua:");
+                langLbl.ForeColor = BrassLight;
+                langLbl.Font = new Font("Segoe UI", 9.5f, FontStyle.Bold);
+                langLbl.Location = new Point(S(28), S(16));
+                langLbl.Size = new Size(S(160), S(28));
+                _body.Controls.Add(langLbl);
+
+                StyledButton btnIt = new StyledButton("🇮🇹  Italiano", _lang == "it");
+                btnIt.Location = new Point(S(188), S(12));
+                btnIt.Size = new Size(S(155), S(32));
+                btnIt.Click += delegate { _lang = "it"; RefreshLangUi(); };
+                _body.Controls.Add(btnIt);
+
+                StyledButton btnEn = new StyledButton("🇬🇧  English (UK)", _lang == "en");
+                btnEn.Location = new Point(S(356), S(12));
+                btnEn.Size = new Size(S(175), S(32));
+                btnEn.Click += delegate { _lang = "en"; RefreshLangUi(); };
+                _body.Controls.Add(btnEn);
 
                 Label intro = new Label();
                 intro.UseMnemonic = false;
-                intro.Text = "Questo installer configurerà Pax Ferrea Studio v" + APP_VER + " in modo sicuro e senza dipendenze esterne (non richiede Python né Node.js).";
+                intro.Text = L(
+                    "Questo installer configurerà Pax Ferrea Studio v" + APP_VER + " in modo sicuro e senza dipendenze esterne (non richiede Python né Node.js).",
+                    "This installer sets up Pax Ferrea Studio v" + APP_VER + " safely with zero external dependencies (no Python or Node.js required)."
+                );
                 intro.ForeColor = TextWhite;
-                intro.Location = new Point(S(28), S(22));
-                intro.Size = new Size(S(616), S(48));
+                intro.Location = new Point(S(28), S(54));
+                intro.Size = new Size(S(616), S(38));
                 _body.Controls.Add(intro);
 
-                AddFeatureCard("🌍 Nazione Attiva (HOI4 Native)", "Separa nazioni della Mod e Vanilla Override sicuro. Gestisce bandiere, politica, spiriti, focus, eventi e decisioni.", 28, 86, 298, 122);
-                AddFeatureCard("🌳 Focus Studio & Simulator", "Inspector a 4 tab (Base, Logica, Effetti, Codice), icone GFX reali e simulatore interattivo live.", 346, 86, 298, 122);
-                AddFeatureCard("🖥 Editor Visuale .gui WYSIWYG", "Menu schermate categorizzato e spiegato, anteprime reali decodificate, drag/resize e backup automatico.", 28, 224, 298, 122);
-                AddFeatureCard("✨ Icon Composer & Auto-Update", "Crea icone PNG / TGA 32-bit collegate ai Focus e aggiorna automaticamente da GitHub.", 346, 224, 298, 122);
+                AddFeatureCard(L("🌍 Nazione Attiva (HOI4 Native)", "🌍 Active Nation (HOI4 Native)"), L("Separa nazioni della Mod e Vanilla Override sicuro. Gestisce bandiere, politica, spiriti, focus, eventi e decisioni.", "Separates Mod nations from safe Vanilla Override. Manages flags, politics, spirits, focus, events and decisions."), 28, 98, 298, 118);
+                AddFeatureCard(L("🌳 Focus Studio & Simulator", "🌳 Focus Studio & Simulator"), L("Editor visuale con linee continue e tratteggiate (OPPURE), icone GFX reali, guida nomi HOI4 e simulatore live.", "Visual editor with solid & dashed (OR) prerequisites, real GFX icons, HOI4 naming guide and live simulator."), 346, 98, 298, 118);
+                AddFeatureCard(L("🗺 Mappa Live & Editor .gui", "🗺 Live Map & .gui Editor"), L("10 livelli mappa in-game, editor anno di inizio e schermate .gui WYSIWYG drag/resize con backup automatico.", "10 in-game map modes, start date editor and WYSIWYG .gui drag/resize screens with automatic backups."), 28, 228, 298, 118);
+                AddFeatureCard(L("🌐 Open-Source Multi-Language", "🌐 Open-Source Multi-Language"), L("Italiano, Inglese (UK) e supporto pacchetti lingua esterni (.json) importabili e condivisibili su GitHub.", "Italian, English (UK) and open-source external language packs (.json) ready to import and share on GitHub."), 346, 228, 298, 118);
 
                 Label foot = new Label();
                 foot.UseMnemonic = false;
-                foot.Text = "Ideato da RespectFoxy  ·  Sviluppato con AntiGravity  ·  Solo per uso mod / community";
+                foot.Text = L("Ideato da RespectFoxy  ·  Sviluppato con AntiGravity  ·  Solo per uso mod / community", "Created by RespectFoxy  ·  Built with AntiGravity  ·  Open-source modding suite");
                 foot.ForeColor = BrassLight;
                 foot.Font = new Font("Segoe UI", 8.8f, FontStyle.Bold);
                 foot.Location = new Point(S(28), S(374));
@@ -696,6 +739,16 @@ namespace PaxFerreaSetup
                     rk.SetValue("NoModify", 1, RegistryValueKind.DWord);
                     rk.SetValue("NoRepair", 1, RegistryValueKind.DWord);
                 }
+                // Persist selected installer language into app settings.json
+                try
+                {
+                    string appData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PaxFerreaStudio");
+                    Directory.CreateDirectory(appData);
+                    string sf = Path.Combine(appData, "settings.json");
+                    if (!File.Exists(sf))
+                        File.WriteAllText(sf, "{\"mod_path\":\"\",\"vanilla_path\":\"\",\"lang\":\"" + _lang + "\"}", System.Text.Encoding.UTF8);
+                }
+                catch { }
                 AppendLog("[4/4] Registrazione in App installate completata.", 100);
                 _installed = true;
                 Thread.Sleep(260);

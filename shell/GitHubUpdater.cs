@@ -10,6 +10,13 @@ namespace PaxFerreaStudio
 {
     public static class GitHubUpdater
     {
+        private static void EnableTls()
+        {
+            try { ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072 | (SecurityProtocolType)12288; }
+            catch { ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072; }
+            ServicePointManager.Expect100Continue = false;
+        }
+
         public static int CompareVersions(string a, string b)
         {
             string ca = (a ?? "0.0.0").Trim().TrimStart('v', 'V');
@@ -27,6 +34,41 @@ namespace PaxFerreaStudio
             return 0;
         }
 
+        private static bool CheckLatestViaRedirect(string repo, string currentVersion, Dictionary<string, object> res)
+        {
+            try
+            {
+                EnableTls();
+                string url = "https://github.com/" + repo + "/releases/latest";
+                HttpWebRequest req = (HttpWebRequest)WebRequest.Create(url);
+                req.Method = "GET";
+                req.AllowAutoRedirect = false;
+                req.UserAgent = "Mozilla/5.0 PaxFerreaStudio/" + currentVersion;
+                req.Timeout = 12000;
+
+                using (HttpWebResponse resp = (HttpWebResponse)req.GetResponse())
+                {
+                    string loc = resp.Headers["Location"] ?? "";
+                    int idx = loc.LastIndexOf("/tag/");
+                    if (idx < 0) return false;
+                    string tag = loc.Substring(idx + 5).Trim('/');
+                    if (string.IsNullOrEmpty(tag)) return false;
+                    string latest = tag.TrimStart('v', 'V');
+                    res["latest_version"] = latest;
+                    res["tag_name"] = tag;
+                    res["release_name"] = "Pax Ferrea Studio " + tag;
+                    res["body"] = "Aggiornamento rilevato da GitHub Releases (modalita diretta senza limiti API).";
+                    res["html_url"] = "https://github.com/" + repo + "/releases/tag/" + tag;
+                    res["published_at"] = "";
+                    res["update_available"] = CompareVersions(latest, currentVersion) > 0;
+                    res["download_url"] = "https://github.com/" + repo + "/releases/download/" + tag + "/PaxFerreaStudio_Setup.exe";
+                    res["ok"] = true;
+                    return true;
+                }
+            }
+            catch { return false; }
+        }
+
         public static Dictionary<string, object> CheckLatest(string repo, string currentVersion)
         {
             Dictionary<string, object> res = new Dictionary<string, object>();
@@ -35,13 +77,13 @@ namespace PaxFerreaStudio
             res["update_available"] = false;
             try
             {
-                ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072; // TLS 1.2
+                EnableTls();
                 string url = "https://api.github.com/repos/" + repo + "/releases/latest";
                 HttpWebRequest req = (HttpWebRequest)WebRequest.Create(url);
                 req.Method = "GET";
                 req.UserAgent = "PaxFerreaStudio/" + currentVersion;
                 req.Accept = "application/vnd.github+json";
-                req.Timeout = 12000;
+                req.Timeout = 10000;
 
                 using (HttpWebResponse resp = (HttpWebResponse)req.GetResponse())
                 using (StreamReader sr = new StreamReader(resp.GetResponseStream(), Encoding.UTF8))
@@ -76,36 +118,60 @@ namespace PaxFerreaStudio
                             }
                         }
                     }
+                    if (string.IsNullOrEmpty(exeUrl) && !string.IsNullOrEmpty(tag))
+                        exeUrl = "https://github.com/" + repo + "/releases/download/" + tag + "/PaxFerreaStudio_Setup.exe";
                     res["download_url"] = exeUrl;
                     res["ok"] = true;
                 }
             }
             catch (Exception ex)
             {
-                res["ok"] = false;
-                res["error"] = ex.Message;
+                // Fallback to direct github.com redirect (avoids HTTP 403 API rate limits!)
+                if (!CheckLatestViaRedirect(repo, currentVersion, res))
+                {
+                    res["ok"] = false;
+                    res["error"] = ex.Message;
+                }
             }
             return res;
+        }
+
+        private static void DownloadWithRedirect(string url, string destPath, string userAgent)
+        {
+            HttpWebRequest req = (HttpWebRequest)WebRequest.Create(url);
+            req.Method = "GET";
+            req.AllowAutoRedirect = true;
+            req.UserAgent = userAgent;
+            req.Timeout = 30000;
+            using (HttpWebResponse resp = (HttpWebResponse)req.GetResponse())
+            using (Stream s = resp.GetResponseStream())
+            using (FileStream fs = new FileStream(destPath, FileMode.Create, FileAccess.Write))
+            {
+                byte[] buf = new byte[16384];
+                int n;
+                while ((n = s.Read(buf, 0, buf.Length)) > 0) fs.Write(buf, 0, n);
+            }
         }
 
         public static Dictionary<string, object> DownloadAndLaunchInstaller(string downloadUrl, string version, string installDir)
         {
             Dictionary<string, object> res = new Dictionary<string, object>();
-            if (string.IsNullOrEmpty(downloadUrl) || !downloadUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
-            {
-                res["ok"] = false;
-                res["error"] = "Invalid download URL.";
-                return res;
-            }
+            string primary = downloadUrl ?? "";
+            string fallback = "https://github.com/RespectFoxy/PaxFerrea-Studio/releases/latest/download/PaxFerreaStudio_Setup.exe";
+            if (string.IsNullOrEmpty(primary) || !primary.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+                primary = fallback;
             try
             {
-                ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072;
+                EnableTls();
                 string safeVer = (version ?? "latest").Replace("..", "").Replace("/", "").Replace("\\", "");
                 string tempExe = Path.Combine(Path.GetTempPath(), "PaxFerreaStudio_Setup_" + safeVer + ".exe");
-                using (WebClient wc = new WebClient())
+                try
                 {
-                    wc.Headers.Add("User-Agent", "PaxFerreaStudio/" + safeVer);
-                    wc.DownloadFile(downloadUrl, tempExe);
+                    DownloadWithRedirect(primary, tempExe, "Mozilla/5.0 PaxFerreaStudio/" + safeVer);
+                }
+                catch
+                {
+                    DownloadWithRedirect(fallback, tempExe, "Mozilla/5.0 PaxFerreaStudio/" + safeVer);
                 }
                 FileInfo fi = new FileInfo(tempExe);
                 if (!fi.Exists || fi.Length < 100 * 1024)

@@ -56,6 +56,20 @@ def generate_logo_and_ico() -> tuple[pathlib.Path, pathlib.Path]:
     assets_dir.mkdir(parents=True, exist_ok=True)
 
     size = 512
+    custom_emblem = assets_dir / "pax_ferrea_emblem.png"
+    logo_png = assets_dir / "logo.png"
+    ico_path = BUILD_DIR / "pax_ferrea_studio.ico"
+    if custom_emblem.is_file():
+        src = Image.open(custom_emblem).convert("RGBA")
+        canvas = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+        src.thumbnail((size - 24, size - 24), Image.Resampling.LANCZOS)
+        ox = (size - src.width) // 2
+        oy = (size - src.height) // 2
+        canvas.paste(src, (ox, oy), src)
+        canvas.save(logo_png, format="PNG")
+        canvas.save(ico_path, format="ICO", sizes=[(16, 16), (32, 32), (48, 48), (64, 64), (128, 128), (256, 256)])
+        return logo_png, ico_path
+
     img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     draw = ImageDraw.Draw(img)
 
@@ -115,6 +129,8 @@ def build_all() -> None:
     for doc in ("version.json", "LICENSE", "DISCLAIMER.md", "README.md", "CHANGELOG.md"):
         shutil.copy2(ROOT / doc, PORTABLE_DIR / doc)
     shutil.copytree(WEB_DIR, PORTABLE_DIR / "web")
+    if (ROOT / "languages").is_dir():
+        shutil.copytree(ROOT / "languages", PORTABLE_DIR / "languages")
 
     # 1. Compile main standalone EXE
     shell_sources = [str(p) for p in sorted(SHELL_DIR.glob("*.cs"))]

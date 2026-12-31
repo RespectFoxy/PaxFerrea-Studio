@@ -35,120 +35,36 @@
 
   function createDemoProject() {
     return {
-      name: 'Progetto Demo — Ordine dei Compromessi',
-      tag: 'DIE',
-      treeId: 'die_imperial_focus',
-      focuses: [
-        {
-          id: 'DIE_imperial_charter',
-          title: 'The Imperial Charter',
-          desc: 'Draft the constitutional compromise uniting the European provinces under a single Directorate.',
-          icon: '👑',
-          sprite: 'GFX_goal_generic_imperial_charter',
-          x: 2, y: 0, cost: 10,
-          prerequisites: [],
-          mutually_exclusive: [],
-          reward: 'add_political_power = 120\nadd_stability = 0.05',
-          available: ''
-        },
-        {
-          id: 'DIE_industrial_pact',
-          title: 'Rhine Industrial Pact',
-          desc: 'Expand rail lines and heavy foundry complexes across the imperial heartland.',
-          icon: '🏭',
-          sprite: 'GFX_goal_generic_construct_civ_factory',
-          x: 0, y: 1, cost: 10,
-          prerequisites: ['DIE_imperial_charter'],
-          mutually_exclusive: [],
-          reward: 'add_political_power = 50\nadd_offsite_building = { type = industrial_complex level = 2 }',
-          available: ''
-        },
-        {
-          id: 'DIE_reform_diet',
-          title: 'Reform the Federal Diet',
-          desc: 'Grant wider parliamentary representation to moderate and regional factions.',
-          icon: '🏛',
-          sprite: 'GFX_goal_generic_major_alliance',
-          x: 2, y: 1, cost: 10,
-          prerequisites: ['DIE_imperial_charter'],
-          mutually_exclusive: ['DIE_emergency_decrees'],
-          reward: 'add_stability = 0.08\nadd_popularity = { ideology = democratic popularity = 0.1 }',
-          available: ''
-        },
-        {
-          id: 'DIE_emergency_decrees',
-          title: 'Emergency Decrees',
-          desc: 'Centralize executive authority in the hands of the Directorate Council.',
-          icon: '⚔',
-          sprite: 'GFX_goal_generic_political_pressure',
-          x: 4, y: 1, cost: 10,
-          prerequisites: ['DIE_imperial_charter'],
-          mutually_exclusive: ['DIE_reform_diet'],
-          reward: 'add_war_support = 0.08\nadd_popularity = { ideology = neutrality popularity = 0.1 }',
-          available: ''
-        }
-      ],
+      name: 'Nessuna Mod selezionata',
+      tag: '---',
+      treeId: 'custom_focus_tree',
+      focuses: [],
       nation: {
-        tag: 'DIE',
-        name: 'European Imperial Directorate',
-        leader: 'Otto von Habsburg',
+        tag: '---',
+        name: 'Seleziona una Nazione',
+        leader: '—',
         rulingIdeology: 'neutrality',
-        subIdeology: 'imperial_federalism',
-        color: '#c29430',
+        subIdeology: '',
+        color: '#4a5a75',
         portraitDataUrl: '',
         flagDataUrl: '',
         parties: [
-          { id: 'neutrality', label: 'Imperial Order', color: '#c29430', pct: 46 },
-          { id: 'democratic', label: 'Federal Democrats', color: '#3076cc', pct: 26 },
-          { id: 'communism', label: 'Labour Bloc', color: '#c42a2a', pct: 12 },
-          { id: 'technocracy', label: 'Industrialists', color: '#1c8e84', pct: 10 },
-          { id: 'fascism', label: 'Ultranationalists', color: '#70381c', pct: 6 }
+          { id: 'democratic', label: 'Democratic', color: '#3076cc', pct: 25 },
+          { id: 'communism', label: 'Communism', color: '#c42a2a', pct: 25 },
+          { id: 'fascism', label: 'Fascism', color: '#b56c2c', pct: 25 },
+          { id: 'neutrality', label: 'Non-Aligned', color: '#8f9aa8', pct: 25 }
         ],
-        spirits: [
-          { id: 'DIE_fragile_coalition', name: 'Fragile Coalition', modifiers: 'political_power_factor = -0.10\nstability_factor = -0.05' }
-        ],
+        spirits: [],
         parliament: {
-          title: 'Imperial Federal Diet',
-          totalSeats: 120,
-          majority: 61,
-          factions: [
-            { name: 'Imperial Order', color: '#c29430', seats: 48, inCoalition: true },
-            { name: 'Federal Democrats', color: '#3076cc', seats: 30, inCoalition: true },
-            { name: 'Technocrats', color: '#1c8e84', seats: 16, inCoalition: false },
-            { name: 'Labour Bloc', color: '#c42a2a', seats: 16, inCoalition: false },
-            { name: 'Nationalists', color: '#70381c', seats: 10, inCoalition: false }
-          ]
+          title: 'Parlamento',
+          totalSeats: 100,
+          majority: 51,
+          factions: []
         }
       },
-      events: [
-        {
-          id: 'die_politics.1',
-          type: 'country_event',
-          title: 'The Strasbourg Compromise',
-          desc: 'Delegates from every province have assembled in Strasbourg. Our decision will shape stability (§G+5%§!) or political tension (§R-10 PP§!) for years to come.',
-          options: [
-            { name: 'Ratify the Compromise', effect: 'add_stability = 0.05\nadd_political_power = 40' },
-            { name: 'Delay the Vote', effect: 'add_political_power = -10' }
-          ]
-        }
-      ],
-      decisions: [
-        {
-          id: 'DIE_bond_campaign',
-          category: 'DIE_economic_policy',
-          name: 'Imperial Bond Campaign',
-          cost: 50,
-          days: 60,
-          desc: 'Raise §Y50 PP§! in public bonds to boost §Gconsumer goods§! and industrial capacity.',
-          effect: 'add_timed_idea = { idea = DIE_bonds_active days = 180 }'
-        }
-      ],
-      localisation: [
-        { key: 'DIE_imperial_charter', value: 'The Imperial Charter' },
-        { key: 'DIE_imperial_charter_desc', value: 'Unite the provinces under a §Yconstitutional compromise§!.' },
-        { key: 'die_politics.1.t', value: 'The Strasbourg Compromise' },
-        { key: 'die_politics.1.d', value: 'Delegates have reached a §Ghistoric agreement§! in Strasbourg.' }
-      ]
+      events: [],
+      decisions: [],
+      localisation: []
     };
   }
 
@@ -156,9 +72,22 @@
     return {
       theme: 'imperial-brass',
       accent: '#d4af63',
+      accent2: '',
+      customColors: {},
+      iconStyle: 'hybrid',
+      sidebarWidth: 252,
+      sidebarPos: 'left',
+      sidebarCollapsed: false,
+      density: 'comfortable',
+      surfaceStyle: 'glass',
+      bgPattern: 'grid',
+      bgImage: '',
+      bgImageOpacity: 0.16,
+      bgImageBlur: 4,
       font: 'ui',
+      displayFont: 'serif',
       scale: 1,
-      radius: 12,
+      radius: 10,
       reduceMotion: false,
       lang: 'it',
       mode: 'simple'
@@ -170,9 +99,11 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
+        const proj = parsed.project || {};
+        const isOldDemo = (proj.name === 'Progetto Demo — Ordine dei Compromessi') || (proj.tag === 'DIE' && proj.treeId === 'die_imperial_focus');
         return {
           prefs: Object.assign(defaultPrefs(), parsed.prefs || {}),
-          project: Object.assign(createDemoProject(), parsed.project || {})
+          project: isOldDemo ? createDemoProject() : Object.assign(createDemoProject(), proj)
         };
       }
     } catch (e) {}
@@ -195,6 +126,102 @@
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify({ prefs: this.prefs, project: this.project }));
       } catch (e) {}
+      if (this.updateHistoryButtons) this.updateHistoryButtons();
+    },
+
+    history: { past: [], future: [], baseline: null },
+
+    captureBaseline: function () {
+      try {
+        this.history.baseline = JSON.parse(JSON.stringify(this.project));
+      } catch (e) {}
+    },
+
+    snapshot: function () {
+      try {
+        const cur = JSON.stringify(this.project);
+        const past = this.history.past;
+        if (past.length && past[past.length - 1] === cur) return;
+        past.push(cur);
+        if (past.length > 50) past.shift();
+        this.history.future = [];
+        this.updateHistoryButtons();
+      } catch (e) {}
+    },
+
+    updateHistoryButtons: function () {
+      const u = document.getElementById('sab-undo');
+      const r = document.getElementById('sab-redo');
+      if (this.currentView === 'map' && typeof window.pfMapHistoryCounts === 'function') {
+        const mc = window.pfMapHistoryCounts();
+        if (u) { u.disabled = !mc.undo; u.title = `Annulla ultimo tratto / modifica mappa (Ctrl+Z) · ${mc.undo} passi`; }
+        if (r) { r.disabled = !mc.pending; r.title = `Modifiche in bozza mappa: ${mc.pending}`; }
+        return;
+      }
+      if (u) {
+        u.disabled = !this.history.past.length;
+        u.title = `Annulla ultima modifica (Ctrl+Z) · ${this.history.past.length} passi`;
+      }
+      if (r) {
+        r.disabled = !this.history.future.length;
+        r.title = `Ripristina modifica (Ctrl+Y) · ${this.history.future.length} passi`;
+      }
+    },
+
+    undo: function () {
+      if (this.currentView === 'map' && typeof window.pfMapUndo === 'function') {
+        window.pfMapUndo(); return;
+      }
+      if (!this.history.past.length) return this.toast('Nessuna modifica da annullare.', 'err');
+      try {
+        this.history.future.push(JSON.stringify(this.project));
+        this.project = JSON.parse(this.history.past.pop());
+        this.save();
+        this.applyPrefs();
+        const nav = document.querySelector('.nav-item.active');
+        if (nav) nav.click();
+        this.toast('↶ Annullato (Ctrl+Z)', 'ok');
+      } catch (e) {}
+    },
+
+    redo: function () {
+      if (!this.history.future.length) return this.toast('Nessuna modifica da ripristinare.', 'err');
+      try {
+        this.history.past.push(JSON.stringify(this.project));
+        this.project = JSON.parse(this.history.future.pop());
+        this.save();
+        this.applyPrefs();
+        const nav = document.querySelector('.nav-item.active');
+        if (nav) nav.click();
+        this.toast('↷ Ripristinato (Ctrl+Y)', 'ok');
+      } catch (e) {}
+    },
+
+    resetSection: function (view) {
+      if (view === 'map' && typeof window.pfMapDiscard === 'function') {
+        window.pfMapDiscard(); return;
+      }
+      if (!this.history.baseline) return this.toast('Nessuno stato iniziale da ripristinare.', 'err');
+      this.snapshot();
+      const b = this.history.baseline;
+      if (view === 'nation' && b.nation) {
+        this.project.nation = JSON.parse(JSON.stringify(b.nation));
+        this.project.tag = this.project.nation.tag || this.project.tag;
+      } else if (view === 'focus' && b.focuses) {
+        this.project.focuses = JSON.parse(JSON.stringify(b.focuses));
+      } else if (view === 'events') {
+        if (b.events) this.project.events = JSON.parse(JSON.stringify(b.events));
+        if (b.decisions) this.project.decisions = JSON.parse(JSON.stringify(b.decisions));
+      } else if (view === 'loc' && b.localisation) {
+        this.project.localisation = JSON.parse(JSON.stringify(b.localisation));
+      } else {
+        this.project = JSON.parse(JSON.stringify(b));
+      }
+      this.save();
+      this.applyPrefs();
+      const nav = document.querySelector('.nav-item.active');
+      if (nav) nav.click();
+      this.toast('↺ Sezione ripristinata (premi Ctrl+Z per annullare)', 'ok');
     },
 
     resetDemo: function () {
@@ -211,55 +238,241 @@
       return '/api/gfx/sprite-img?name=' + encodeURIComponent(spriteName);
     },
 
-    gameIcon: function (spriteName, fallbackEmoji, size) {
+    gameIcon: function (spriteName, fallbackIcon, size) {
       const sz = size || 18;
-      const fb = this.escapeHtml(fallbackEmoji || '★');
-      if (!spriteName) return fb;
+      if (this.hoi4Icon) return this.hoi4Icon(spriteName, fallbackIcon || 'star', { size: sz });
       const url = this.resolveSpriteUrl(spriteName);
-      return `<img src="${url}" alt="" style="width:${sz}px;height:${sz}px;object-fit:contain;vertical-align:middle" onerror="this.style.display='none';this.nextElementSibling.style.display='inline'"><span style="display:none">${fb}</span>`;
+      if (!spriteName) return this.icon ? this.icon(fallbackIcon || 'star', { size: sz }) : '';
+      return `<img src="${url}" alt="" style="width:${sz}px;height:${sz}px;object-fit:contain;vertical-align:middle" onerror="this.style.display='none'">`;
     },
 
     editingFocusGfxId: null,
 
     t: function (key) {
       const dict = I18N[this.prefs.lang] || I18N.it;
-      return dict[key] || key;
+      return dict[key] || (I18N.en && I18N.en[key]) || (I18N.it && I18N.it[key]) || key;
+    },
+
+    languages: [],
+
+    loadLanguages: async function () {
+      try {
+        const res = await fetch('/api/lang/list').then(r => r.json());
+        if (res && res.ok && Array.isArray(res.languages)) {
+          this.languages = res.languages;
+          res.languages.forEach(lp => {
+            if (lp && lp.code && lp.strings) I18N[lp.code] = Object.assign({}, I18N[lp.code] || {}, lp.strings);
+          });
+          if (res.active && !localStorage.getItem('pf_lang_user_set')) {
+            this.prefs.lang = res.active;
+          }
+          this.applyPrefs();
+        }
+      } catch (_) {}
+    },
+
+    setLanguage: async function (code) {
+      if (!code) return;
+      this.prefs.lang = code;
+      try { localStorage.setItem('pf_lang_user_set', '1'); } catch (_) {}
+      this.save();
+      this.applyPrefs();
+      try {
+        await fetch('/api/lang/set', { method: 'POST', body: JSON.stringify({ lang: code }) });
+      } catch (_) {}
+      const activeNav = document.querySelector('.nav-item.active');
+      if (activeNav) activeNav.click();
+      this.toast(code === 'en' ? 'Language switched to English (UK)' : ('Lingua impostata: ' + code.toUpperCase()), 'ok');
+    },
+
+    _translating: false,
+    _enRules: null,
+
+    translateText: function (str) {
+      if (!str || this.prefs.lang === 'it') return str;
+      this._buildEnRules();
+      let out = String(str);
+      for (let i = 0; i < this._enRules.length; i++) {
+        const r = this._enRules[i];
+        out = out.replace(r.re, '$1' + r.val);
+      }
+      return out;
+    },
+
+    _buildEnRules: function () {
+      if (this._enRules) return;
+      const dict = Object.assign({}, window.PFS_EN_DICT || {});
+      const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      this._enRules = Object.keys(dict)
+        .sort((a, b) => b.length - a.length)
+        .map(k => ({
+          re: new RegExp('(^|[^A-Za-zÀ-ÿ0-9_])' + esc(k) + '(?=$|[^A-Za-zÀ-ÿ0-9_])', 'g'),
+          val: dict[k]
+        }));
+    },
+
+    translateSubtree: function (rootEl) {
+      if (!rootEl || this.prefs.lang === 'it' || this._translating) return;
+      this._buildEnRules();
+      const applyNode = (node) => {
+        const parent = node.parentNode;
+        if (!parent || parent.tagName === 'SCRIPT' || parent.tagName === 'STYLE' || parent.tagName === 'TEXTAREA' || parent.tagName === 'CODE') return;
+        const orig = node.nodeValue;
+        if (!orig || !orig.trim()) return;
+        const out = this.translateText(orig);
+        if (out !== orig) node.nodeValue = out;
+      };
+      const applyAttrs = (el) => {
+        if (!el || el.nodeType !== 1) return;
+        ['title', 'placeholder', 'aria-label'].forEach(attr => {
+          const val = el.getAttribute(attr);
+          if (val && val.trim()) {
+            const out = this.translateText(val);
+            if (out !== val) el.setAttribute(attr, out);
+          }
+        });
+      };
+      this._translating = true;
+      try {
+        if (rootEl.nodeType === 3) {
+          applyNode(rootEl);
+        } else if (rootEl.nodeType === 1) {
+          applyAttrs(rootEl);
+          const walker = document.createTreeWalker(rootEl, NodeFilter.SHOW_TEXT, null, false);
+          let n;
+          while ((n = walker.nextNode())) applyNode(n);
+          rootEl.querySelectorAll('[title],[placeholder],[aria-label]').forEach(applyAttrs);
+        }
+      } finally {
+        this._translating = false;
+      }
     },
 
     applyPrefs: function () {
       const root = document.documentElement;
-      root.setAttribute('data-theme', this.prefs.theme || 'imperial-brass');
-      if (this.prefs.accent) root.style.setProperty('--accent', this.prefs.accent);
-      root.style.setProperty('--ui-scale', String(this.prefs.scale || 1));
-      root.style.setProperty('--radius', (this.prefs.radius || 12) + 'px');
+      const p = this.prefs;
+      root.setAttribute('data-theme', p.theme || 'imperial-brass');
+      root.setAttribute('data-density', p.density || 'comfortable');
+      root.setAttribute('data-surface', p.surfaceStyle || 'glass');
+      root.setAttribute('data-pattern', p.bgPattern || 'grid');
+      root.setAttribute('data-sidebar-pos', p.sidebarPos || 'left');
+
+      const appEl = document.getElementById('app');
+      if (appEl) appEl.classList.toggle('collapsed', !!p.sidebarCollapsed);
+
+      const cc = p.customColors || {};
+      const setOrClear = (prop, val) => { if (val) root.style.setProperty(prop, val); else root.style.removeProperty(prop); };
+      setOrClear('--accent', p.accent || '');
+      setOrClear('--accent-2', p.accent2 || '');
+      setOrClear('--bg-0', cc.bg0 || '');
+      setOrClear('--bg-1', cc.bg1 || '');
+      setOrClear('--bg-2', cc.bg2 || '');
+      setOrClear('--text', cc.text || '');
+      setOrClear('--text-muted', cc.textMuted || '');
+      setOrClear('--border', cc.border || '');
+
+      root.style.setProperty('--sidebar-w', (p.sidebarWidth || 252) + 'px');
+      root.style.setProperty('--ui-scale', String(p.scale || 1));
+      root.style.setProperty('--radius', (p.radius != null ? p.radius : 10) + 'px');
+
       const fonts = {
-        ui: '"Segoe UI", system-ui, sans-serif',
+        ui: '"Segoe UI", system-ui, -apple-system, sans-serif',
         serif: '"Georgia", "Times New Roman", serif',
         mono: '"Cascadia Code", "Consolas", monospace'
       };
-      root.style.setProperty('--font-ui', fonts[this.prefs.font] || fonts.ui);
-      document.body.classList.toggle('reduce-motion', !!this.prefs.reduceMotion);
-      document.documentElement.lang = this.prefs.lang || 'it';
+      root.style.setProperty('--font-ui', fonts[p.font] || fonts.ui);
+      root.style.setProperty('--font-display', fonts[p.displayFont || 'serif'] || fonts.serif);
+      document.body.classList.toggle('reduce-motion', !!p.reduceMotion);
+      document.documentElement.lang = p.lang || 'it';
+
+      // Custom wallpaper background layer
+      const wp = document.getElementById('bg-wallpaper-layer');
+      if (wp) {
+        if (p.bgImage) {
+          wp.style.backgroundImage = `url("${p.bgImage}")`;
+          wp.style.opacity = String(p.bgImageOpacity != null ? p.bgImageOpacity : 0.16);
+          wp.style.filter = `blur(${p.bgImageBlur != null ? p.bgImageBlur : 4}px)`;
+          wp.classList.add('active');
+        } else {
+          wp.style.backgroundImage = 'none';
+          wp.classList.remove('active');
+        }
+      }
 
       document.querySelectorAll('[data-i18n]').forEach(el => {
         el.textContent = this.t(el.getAttribute('data-i18n'));
       });
-      const bSimple = document.getElementById('btn-mode-simple');
-      const bAdv = document.getElementById('btn-mode-adv');
-      if (bSimple && bAdv) {
-        bSimple.classList.toggle('active', this.prefs.mode !== 'advanced');
-        bAdv.classList.toggle('active', this.prefs.mode === 'advanced');
-      }
+      document.querySelectorAll('[data-i18n-title]').forEach(el => {
+        el.setAttribute('title', this.t(el.getAttribute('data-i18n-title')));
+      });
+      document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+        el.setAttribute('placeholder', this.t(el.getAttribute('data-i18n-placeholder')));
+      });
+
+      const bIt = document.getElementById('btn-lang-it');
+      const bEn = document.getElementById('btn-lang-en');
+      if (bIt) bIt.classList.toggle('active', this.prefs.lang === 'it');
+      if (bEn) bEn.classList.toggle('active', this.prefs.lang === 'en');
+
       const pill = document.getElementById('project-pill');
       const n = this.project.nation || {};
-      if (pill) pill.textContent = (n.tag || this.project.tag || 'TAG') + ' — ' + (n.name || this.project.name || '');
+      if (pill) {
+        const tag = n.tag || this.project.tag || '---';
+        const nm = (tag === '---') ? this.t('no_mod') : (n.name || this.project.name || '');
+        pill.textContent = (tag === '---') ? nm : (tag + ' — ' + nm);
+      }
       const nsFlag = document.getElementById('ns-flag');
       const nsName = document.getElementById('ns-name');
       if (nsFlag) {
-        if (n.flagDataUrl) nsFlag.innerHTML = `<img src="${n.flagDataUrl}">`;
-        else { nsFlag.textContent = n.tag || 'TAG'; nsFlag.style.background = n.color || '#c29430'; }
+        if (n.flagDataUrl) nsFlag.innerHTML = `<img src="${n.flagDataUrl}" alt="">`;
+        else { nsFlag.textContent = n.tag || '---'; nsFlag.style.background = n.color || '#334155'; }
       }
-      if (nsName) nsName.textContent = n.name || this.project.name || 'Nazione';
+      if (nsName) {
+        const isUnset = !n.tag || n.tag === '---';
+        nsName.textContent = isUnset ? this.t('no_nation') : (n.name || this.project.name || this.t('no_nation'));
+      }
+
+      if (this.syncShellIcons) this.syncShellIcons();
+      if (this.prefs.lang !== 'it') this.translateSubtree(document.body);
+    },
+
+    normPrereqGroups: function (prereqs) {
+      const out = [];
+      (prereqs || []).forEach(item => {
+        if (Array.isArray(item)) {
+          const clean = item.map(x => String(x || '').trim()).filter(Boolean);
+          const uniq = clean.filter((v, i) => clean.indexOf(v) === i);
+          if (uniq.length) out.push(uniq);
+        } else {
+          const s = String(item || '').trim();
+          if (s) out.push([s]);
+        }
+      });
+      return out;
+    },
+
+    normalizeFocusFromBackend: function (f) {
+      const rawGroups = this.normPrereqGroups(f.prerequisites);
+      const prereqs = rawGroups.map(g => g.length === 1 ? g[0] : g);
+      return {
+        id: f.id,
+        locKey: f.loc_key || f.text || f.id,
+        hasLoc: !!f.has_loc,
+        title: (f.title != null && String(f.title).trim() !== '') ? String(f.title) : '',
+        desc: f.desc || '',
+        icon: '⭐',
+        sprite: f.icon || 'GFX_goal_generic_construct_civ_factory',
+        x: f.x || 0,
+        y: f.y || 0,
+        cost: f.cost || 10,
+        relative_position_id: f.relative_position_id || '',
+        prerequisites: prereqs,
+        mutually_exclusive: f.mutually_exclusive || [],
+        reward: (f.completion_reward || '').trim(),
+        available: (f.available || '').trim(),
+        bypass: (f.bypass || '').trim(),
+        ai_factor: f.ai_factor != null ? f.ai_factor : 10
+      };
     },
 
     switchToNationBundle: function (detail) {
@@ -282,14 +495,7 @@
           ? Object.keys(pops).map(k => ({ id: k, label: k.charAt(0).toUpperCase() + k.slice(1), color: popColors[k] || '#888', pct: pops[k] }))
           : [{ id: 'neutrality', label: 'Neutrality', color: '#c29430', pct: 100 }];
         const spirits = (detail.ideas || []).map(id => ({ id: id, name: id.replace(/_/g, ' '), modifiers: '' }));
-        const focuses = (detail.focuses || []).map(f => ({
-          id: f.id, title: f.id.replace(/_/g, ' '), desc: '', icon: '⭐',
-          sprite: f.icon || 'GFX_goal_generic_construct_civ_factory',
-          x: f.x || 0, y: f.y || 0, cost: f.cost || 10,
-          prerequisites: (f.prerequisites || []).map(g => Array.isArray(g) ? g[0] : g).filter(Boolean),
-          mutually_exclusive: f.mutually_exclusive || [],
-          reward: (f.completion_reward || '').trim(), available: (f.available || '').trim()
-        }));
+        const focuses = (detail.focuses || []).map(f => this.normalizeFocusFromBackend(f));
         p.tag = newTag;
         p.name = detail.name || newTag;
         p.treeId = detail.focus_tree_id || (newTag.toLowerCase() + '_focus');
@@ -316,6 +522,7 @@
         }));
       }
       this.selectedFocusId = p.focuses[0] ? p.focuses[0].id : null;
+      this.captureBaseline();
       this.save();
       this.applyPrefs();
     },
@@ -325,7 +532,7 @@
       if (!wrap) return;
       const div = document.createElement('div');
       div.className = 'toast ' + (kind || '');
-      div.textContent = msg;
+      div.textContent = this.translateText ? this.translateText(msg) : msg;
       wrap.appendChild(div);
       setTimeout(() => { div.style.opacity = '0'; setTimeout(() => div.remove(), 220); }, 3200);
     },
@@ -337,12 +544,128 @@
 
     formatHoi4Text: function (str) {
       let s = this.escapeHtml(str || '');
-      s = s.replace(/§G([^§]*)§!/g, '<span class="loc-g">$1</span>');
-      s = s.replace(/§R([^§]*)§!/g, '<span class="loc-r">$1</span>');
-      s = s.replace(/§Y([^§]*)§!/g, '<span class="loc-y">$1</span>');
-      s = s.replace(/§B([^§]*)§!/g, '<span class="loc-b">$1</span>');
-      s = s.replace(/§W([^§]*)§!/g, '<span class="loc-w">$1</span>');
-      return s;
+      // 1. Convert both literal "\n" and actual newlines into <br>
+      s = s.replace(/\\n/g, '<br>').replace(/\r?\n/g, '<br>');
+
+      // 2. Render all HOI4 texticons (£name) as real GFX sprite with smart emoji fallback
+      const iconFallback = (name) => {
+        const k = name.toLowerCase();
+        if (k.includes('stability') || k.includes('stab')) return '🏛';
+        if (k.includes('war_support') || k.includes('war')) return '⚔';
+        if (k.includes('pol_power') || k.includes('political')) return '⚖';
+        if (k.includes('manpower') || k.includes('pop')) return '👥';
+        if (k.includes('civ') || k.includes('industrial')) return '🏭';
+        if (k.includes('mil') || k.includes('arms')) return '🔧';
+        if (k.includes('dock') || k.includes('navy') || k.includes('naval')) return '⚓';
+        if (k.includes('air')) return '✈';
+        if (k.includes('army') || k.includes('xp') || k.includes('exp')) return '🎖';
+        if (k.includes('command')) return '⭐';
+        if (k.includes('consumer')) return '📦';
+        if (k.includes('research') || k.includes('tech')) return '🔬';
+        if (k.includes('fuel') || k.includes('oil')) return '🛢';
+        if (k.includes('efficiency') || k.includes('output')) return '⚙';
+        if (k.includes('convoy')) return '🚢';
+        return '✦';
+      };
+      s = s.replace(/£([A-Za-z0-9_]+)/g, (_, icon) => {
+        const fb = iconFallback(icon);
+        return `<span title="£${icon}" style="display:inline-flex;align-items:center;vertical-align:middle;margin:0 2px"><img src="/api/gfx/sprite-img?name=${encodeURIComponent('GFX_' + icon)}" style="width:16px;height:16px;object-fit:contain" onerror="this.style.display='none';this.nextElementSibling.style.display='inline'"><span style="display:none;font-size:0.95em">${fb}</span></span>`;
+      });
+
+      // 3. Stateful parser for all HOI4 color codes (§G, §R, §Y, §B, §W, §O, §H, §L, §g, §C, §M, §t, §!)
+      const COLOR_MAP = {
+        G: '#4cd090', R: '#e86666', Y: '#f0c96d', B: '#5eb3ff', W: '#ffffff',
+        O: '#f29f4b', H: '#ffd966', L: '#8fd18f', g: '#9ea8b8', C: '#4ad2ff',
+        M: '#d18be8', t: '#3fcfb5'
+      };
+      let out = '';
+      let openSpan = false;
+      for (let i = 0; i < s.length; i++) {
+        if (s[i] === '§' && i + 1 < s.length) {
+          const code = s[i + 1];
+          if (code === '!') {
+            if (openSpan) { out += '</span>'; openSpan = false; }
+            i++; continue;
+          }
+          if (COLOR_MAP[code]) {
+            if (openSpan) out += '</span>';
+            out += `<span style="color:${COLOR_MAP[code]};font-weight:600">`;
+            openSpan = true;
+            i++; continue;
+          }
+        }
+        out += s[i];
+      }
+      if (openSpan) out += '</span>';
+
+      // 4. Subtle styling for dynamic tokens ([Root.GetName] / $VAR$)
+      out = out.replace(/\[([A-Za-z0-9_.]+)\]/g, '<span style="background:rgba(212,175,99,0.16);border:1px solid rgba(212,175,99,0.35);border-radius:3px;padding:0 3px;font-size:0.86em">[$1]</span>');
+      return out;
+    },
+
+    mountHoi4TextToolbar: function (ta) {
+      if (!ta || ta.dataset.hoi4Tb) return;
+      ta.dataset.hoi4Tb = '1';
+      const wrap = document.createElement('div');
+      wrap.style.cssText = 'display:flex;flex-wrap:wrap;gap:3px;margin:4px 0;padding:4px 6px;border-radius:6px;background:rgba(255,255,255,0.03);border:1px solid var(--border);align-items:center';
+      const colors = [
+        { lbl: 'Verde', code: 'G', col: '#4cd090' },
+        { lbl: 'Rosso', code: 'R', col: '#e86666' },
+        { lbl: 'Oro', code: 'Y', col: '#f0c96d' },
+        { lbl: 'Blu', code: 'B', col: '#5eb3ff' },
+        { lbl: 'Bianco', code: 'W', col: '#fff' }
+      ];
+      const icons = [
+        { lbl: '⚖ PP', tag: '£pol_power' },
+        { lbl: '🏛 Stab', tag: '£stability_texticon' },
+        { lbl: '⚔ War', tag: '£war_support_texticon' },
+        { lbl: '🏭 Civ', tag: '£civ_factory' },
+        { lbl: '🔧 Mil', tag: '£mil_factory' },
+        { lbl: '👥 MP', tag: '£manpower_texticon' },
+        { lbl: '🎖 XP', tag: '£army_experience' }
+      ];
+      const insertAtCursor = (prefix, suffix) => {
+        const s = ta.selectionStart || 0, e = ta.selectionEnd || 0;
+        const val = ta.value || '';
+        const sel = val.slice(s, e) || (suffix ? 'testo' : '');
+        ta.value = val.slice(0, s) + prefix + sel + (suffix || '') + val.slice(e);
+        ta.focus();
+        ta.dispatchEvent(new Event('input', { bubbles: true }));
+        updatePrev();
+      };
+      colors.forEach(c => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'btn btn-sm';
+        b.style.cssText = `padding:1px 6px;font-size:0.68rem;border-color:${c.col};color:${c.col}`;
+        b.textContent = c.lbl; b.title = `Colora il testo selezionato (§${c.code}...§!)`;
+        b.onclick = () => insertAtCursor(`§${c.code}`, '§!');
+        wrap.appendChild(b);
+      });
+      const nl = document.createElement('button');
+      nl.type = 'button'; nl.className = 'btn btn-sm';
+      nl.style.cssText = 'padding:1px 6px;font-size:0.68rem'; nl.textContent = '↵ A capo';
+      nl.onclick = () => insertAtCursor('\\n', '');
+      wrap.appendChild(nl);
+      icons.forEach(ic => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'btn btn-sm';
+        b.style.cssText = 'padding:1px 5px;font-size:0.66rem';
+        b.textContent = ic.lbl; b.title = `Inserisci icona di gioco ${ic.tag}`;
+        b.onclick = () => insertAtCursor(ic.tag + ' ', '');
+        wrap.appendChild(b);
+      });
+      const hint = document.createElement('div');
+      hint.style.cssText = 'width:100%;font-size:0.63rem;color:var(--text-dim)';
+      hint.innerHTML = 'Seleziona una parola e clicca un colore (es. <code>§G+5%§!</code>) o aggiungi un\'icona <code>£...</code>.';
+      wrap.appendChild(hint);
+
+      const prev = document.createElement('div');
+      prev.style.cssText = 'margin-top:4px;padding:6px 8px;border-radius:6px;background:#141a26;border:1px solid rgba(212,175,99,0.28);font-size:0.74rem;line-height:1.4;min-height:24px';
+      const updatePrev = () => { prev.innerHTML = ta.value ? PFS.formatHoi4Text(ta.value) : '<span style="color:var(--text-dim)">Anteprima in gioco...</span>'; };
+      ta.addEventListener('input', updatePrev);
+      ta.parentNode.insertBefore(wrap, ta);
+      ta.parentNode.insertBefore(prev, ta.nextSibling);
+      updatePrev();
     },
 
     exportProjectJson: function () {
@@ -399,7 +722,8 @@
       (p.focuses || []).forEach(f => {
         lines.push(`### \`${f.id}\` — ${f.title || f.id}`);
         lines.push(`- **Posizione:** (${f.x}, ${f.y}) · **Costo:** ${f.cost} (${f.cost * 7} giorni) · **GFX:** \`${f.sprite || ''}\``);
-        if (f.prerequisites && f.prerequisites.length) lines.push(`- **Prerequisiti:** ${f.prerequisites.map(x => `\`${x}\``).join(', ')}`);
+        const pg = this.normPrereqGroups(f.prerequisites);
+        if (pg.length) lines.push(`- **Prerequisiti:** ${pg.map(g => g.map(x => `\`${x}\``).join(' OPPURE ')).join(', ')}`);
         if (f.mutually_exclusive && f.mutually_exclusive.length) lines.push(`- **Mutualmente esclusivi:** ${f.mutually_exclusive.map(x => `\`${x}\``).join(', ')}`);
         if (f.desc) lines.push(`- **Descrizione:** ${f.desc}`);
         if (f.effects && f.effects.length) {
@@ -489,7 +813,7 @@
       let ft = `focus_tree = {\n\tid = ${p.treeId || (tag.toLowerCase() + '_focus')}\n\tcountry = {\n\t\tfactor = 0\n\t\tmodifier = {\n\t\t\tadd = 10\n\t\t\ttag = ${tag}\n\t\t}\n\t}\n\tdefault = no\n`;
       (p.focuses || []).forEach(f => {
         ft += `\n\tfocus = {\n\t\tid = ${f.id}\n\t\ticon = ${f.sprite || 'GFX_goal_generic_construct_civ_factory'}\n\t\tx = ${f.x}\n\t\ty = ${f.y}\n\t\tcost = ${f.cost}\n`;
-        (f.prerequisites || []).forEach(pr => { ft += `\t\tprerequisite = { focus = ${pr} }\n`; });
+        this.normPrereqGroups(f.prerequisites).forEach(g => { ft += `\t\tprerequisite = { ${g.map(id => 'focus = ' + id).join(' ')} }\n`; });
         if (f.mutually_exclusive && f.mutually_exclusive.length) {
           ft += `\t\tmutually_exclusive = { ${f.mutually_exclusive.map(m => 'focus = ' + m).join(' ')} }\n`;
         }
@@ -526,11 +850,111 @@
         yml += ` ${row.key}:0 "${(row.value || '').replace(/"/g, '\\"')}"\n`;
       });
       (p.focuses || []).forEach(f => {
-        if (!seen[f.id]) { yml += ` ${f.id}:0 "${(f.title || f.id).replace(/"/g, '\\"')}"\n`; seen[f.id] = true; }
-        if (!seen[f.id + '_desc']) { yml += ` ${f.id}_desc:0 "${(f.desc || '').replace(/"/g, '\\"')}"\n`; seen[f.id + '_desc'] = true; }
+        const lk = f.locKey || f.id;
+        if (!seen[lk]) { yml += ` ${lk}:0 "${(f.title || lk).replace(/"/g, '\\"')}"\n`; seen[lk] = true; }
+        if (!seen[lk + '_desc']) { yml += ` ${lk}_desc:0 "${(f.desc || '').replace(/"/g, '\\"')}"\n`; seen[lk + '_desc'] = true; }
       });
       files[`localisation/english/${tag.toLowerCase()}_l_english.yml`] = yml;
       return files;
     }
   };
+
+  window.openLanguageModal = function () {
+    const modal = document.createElement('div');
+    modal.className = 'modal-backdrop';
+    const draw = () => {
+      const langs = (PFS.languages && PFS.languages.length) ? PFS.languages : [
+        { code: 'it', name: 'Italiano', flag: '🇮🇹', source: 'builtin' },
+        { code: 'en', name: 'English (UK)', flag: '🇬🇧', source: 'builtin' }
+      ];
+      modal.innerHTML = `
+        <div class="modal-card" style="width:min(540px,94vw)">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+            <h3 style="margin:0;color:var(--accent-2)">🌐 Lingue &amp; Pacchetti Open-Source</h3>
+            <button class="icon-btn" id="lm-close">✕</button>
+          </div>
+          <p style="font-size:0.8rem;color:var(--text-muted);margin:0 0 10px">Scegli una lingua oppure importa un pacchetto traduzione esterno <code>.json</code> creato dalla community.</p>
+          <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px">
+            ${langs.map(l => `
+              <button class="card lm-pick" data-code="${PFS.escapeHtml(l.code)}" style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;cursor:pointer;text-align:left;border-color:${PFS.prefs.lang===l.code?'var(--accent)':'var(--border)'}">
+                <span><strong style="font-size:0.9rem">${PFS.escapeHtml(l.flag || '🌐')} ${PFS.escapeHtml(l.name)}</strong> <small style="color:var(--text-dim)">(${PFS.escapeHtml(l.code)})</small></span>
+                <span class="pill ${PFS.prefs.lang===l.code?'pill-ok':'pill-subtle'}">${PFS.prefs.lang===l.code?'✓ Attiva':(l.source==='imported'?'Importata':'Inclusa')}</span>
+              </button>
+            `).join('')}
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn btn-accent btn-sm" id="lm-import">📥 Importa Lingua (.json)</button>
+            <button class="btn btn-sm" id="lm-export">📤 Esporta Modello (en.json)</button>
+            <div style="flex:1"></div>
+            <button class="btn btn-sm" id="lm-github">🌐 GitHub Open-Source</button>
+          </div>
+        </div>`;
+      modal.querySelector('#lm-close').onclick = () => modal.remove();
+      modal.querySelectorAll('.lm-pick').forEach(b => b.onclick = async () => {
+        await PFS.setLanguage(b.dataset.code);
+        draw();
+      });
+      modal.querySelector('#lm-import').onclick = async () => {
+        const res = await fetch('/api/lang/import', { method: 'POST', body: '{}' }).then(r => r.json());
+        if (res && res.ok) {
+          await PFS.loadLanguages();
+          await PFS.setLanguage(res.lang);
+          draw();
+        } else PFS.toast((res && res.error) || 'Importazione annullata', 'err');
+      };
+      modal.querySelector('#lm-export').onclick = () => {
+        const tmpl = JSON.stringify({ code: 'xx', name: 'My Language', flag: '🏳️', author: 'YourName', strings: I18N.en || {} }, null, 2);
+        const blob = new Blob([tmpl], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'pax_ferrea_lang_template.json';
+        a.click();
+        PFS.toast('Modello lingua esportato!', 'ok');
+      };
+      modal.querySelector('#lm-github').onclick = () => fetch('/api/open-url', {
+        method: 'POST',
+        body: JSON.stringify({ url: 'https://github.com/RespectFoxy/PaxFerrea-Studio' })
+      });
+    };
+    modal.onclick = e => { if (e.target === modal) modal.remove(); };
+    document.body.appendChild(modal);
+    draw();
+  };
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const bIt = document.getElementById('btn-lang-it');
+    const bEn = document.getElementById('btn-lang-en');
+    const bMore = document.getElementById('btn-lang-more');
+    if (bIt) bIt.onclick = () => PFS.setLanguage('it');
+    if (bEn) bEn.onclick = () => PFS.setLanguage('en');
+    if (bMore) bMore.onclick = () => window.openLanguageModal();
+    const obs = new MutationObserver((muts) => {
+      if (PFS.prefs.lang === 'it' || PFS._translating) return;
+      for (let i = 0; i < muts.length; i++) {
+        const added = muts[i].addedNodes;
+        for (let j = 0; j < added.length; j++) PFS.translateSubtree(added[j]);
+      }
+    });
+    obs.observe(document.body, { childList: true, subtree: true });
+    PFS.captureBaseline();
+    PFS.loadLanguages();
+    document.addEventListener('keydown', (e) => {
+      const ae = document.activeElement;
+      const inText = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable);
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        const sb = document.getElementById('sab-save');
+        if (sb) sb.click(); else { PFS.save(); PFS.toast('💾 Salvato! (Ctrl+S)', 'ok'); }
+      } else if (!inText && (e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        PFS.undo();
+      } else if (!inText && (e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) {
+        e.preventDefault();
+        PFS.redo();
+      } else if (e.altKey && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        PFS.undo();
+      }
+    });
+  });
 })();
