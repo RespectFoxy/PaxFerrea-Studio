@@ -99,14 +99,38 @@
   }
 
   const RULES = [
-    'can_create_factions',
-    'can_join_factions',
-    'can_send_volunteers',
-    'can_puppet',
-    'can_not_declare_war',
-    'can_force_government',
-    'can_lower_tension'
+    { k: 'can_create_factions',  ico: 'users',  it: 'Può creare fazioni',          en: 'Can create factions',      descIt: 'Permette alla nazione di fondare nuove alleanze.',               descEn: 'Allows creating new alliances.' },
+    { k: 'can_join_factions',    ico: 'globe',  it: 'Può entrare in fazioni',      en: 'Can join factions',        descIt: 'Permette di accettare inviti in fazioni esistenti.',             descEn: 'Allows joining existing alliances.' },
+    { k: 'can_send_volunteers',  ico: 'swords', it: 'Può inviare volontari',       en: 'Can send volunteers',      descIt: 'Abilita l\'invio di divisioni volontarie in guerre altrui.',     descEn: 'Allows sending volunteer divisions abroad.' },
+    { k: 'can_puppet',           ico: 'crown',  it: 'Può creare puppet',           en: 'Can puppet nations',       descIt: 'Consente di sottomettere nazioni come stati fantoccio.',         descEn: 'Allows puppeting other nations.' },
+    { k: 'can_not_declare_war',  ico: 'shield', it: 'Non può dichiarare guerra',   en: 'Cannot declare war',       descIt: 'Blocca completamente la dichiarazione di guerra.',               descEn: 'Prevents declaring war.' },
+    { k: 'can_force_government', ico: 'flag',   it: 'Può imporre il governo',      en: 'Can force government',     descIt: 'Permette di cambiare ideologia a una nazione nella pace.',       descEn: 'Allows forcing ideology in peace deals.' },
+    { k: 'can_lower_tension',    ico: 'scale',  it: 'Può abbassare la tensione',   en: 'Can lower world tension',  descIt: 'Permette di ridurre la tensione mondiale con le garanzie.',      descEn: 'Allows lowering world tension.' }
   ];
+
+  const COND_PRESETS = [
+    { code: 'has_war = yes',                 it: 'Solo in Guerra',          en: 'Only at War' },
+    { code: 'has_war = no',                  it: 'Solo in Pace',            en: 'Only at Peace' },
+    { code: 'is_in_faction = yes',           it: 'È in una Fazione',        en: 'In a Faction' },
+    { code: 'is_in_faction = no',            it: 'Non è in Fazione',        en: 'Not in a Faction' },
+    { code: 'is_subject = no',               it: 'Nazione Indipendente',    en: 'Independent Nation' },
+    { code: 'has_government = democratic',   it: 'Governo Democratico',     en: 'Democratic Gov.' },
+    { code: 'has_government = communism',    it: 'Governo Comunista',       en: 'Communist Gov.' },
+    { code: 'has_government = fascism',      it: 'Governo Fascista',        en: 'Fascist Gov.' },
+    { code: 'has_government = neutrality',   it: 'Governo Neutrale',        en: 'Neutral Gov.' }
+  ];
+
+  function parseRuleMap(raw) {
+    const map = {};
+    String(raw || '').split('\n').forEach(l => {
+      const m = l.trim().match(/^([A-Za-z0-9_]+)\s*=\s*(yes|no)$/i);
+      if (m) map[m[1]] = m[2].toLowerCase();
+    });
+    return map;
+  }
+  function serializeRuleMap(map) {
+    return Object.keys(map).filter(k => map[k] === 'yes' || map[k] === 'no').map(k => `${k} = ${map[k]}`).join('\n');
+  }
 
   let _selIdx = 0;
   let _tab = 'basic';
@@ -253,12 +277,26 @@
                       <button class="btn btn-sm btn-accent" id="spv-pick-gfx">${ic('image', 13)} ${isEn ? 'Pick GFX' : 'Scegli GFX'}</button>
                     </div>
                   </div>
-                  <div class="field"><label>removal_cost</label><input id="spv-cost" type="number" value="${sel.removal_cost != null ? sel.removal_cost : -1}"></div>
+                <div class="grid-2" style="margin-bottom:8px">
+                  <div class="field">
+                    <label>${isEn ? 'Removal Cost (how to remove it)' : 'Costo di Rimozione (come si toglie)'}</label>
+                    <div class="seg-control" style="margin-bottom:4px">
+                      <button type="button" class="spv-cost-preset ${sel.removal_cost===-1?'active':''}" data-c="-1">${isEn ? 'Permanent (-1)' : 'Permanente (-1)'}</button>
+                      <button type="button" class="spv-cost-preset ${sel.removal_cost===150?'active':''}" data-c="150">150 PP</button>
+                      <button type="button" class="spv-cost-preset ${sel.removal_cost!==-1&&sel.removal_cost!==150?'active':''}" data-c="custom">${isEn ? 'Custom' : 'Altro'}</button>
+                    </div>
+                    <input id="spv-cost" type="number" value="${sel.removal_cost != null ? sel.removal_cost : -1}">
+                    <small style="font-size:0.68rem;color:var(--text-dim)">${isEn ? '-1 means the player cannot click to remove it; it only changes via Focus, Event, or Decision.' : '-1 significa che il giocatore non può toglierlo cliccando: cambia solo con Focus, Eventi o Decisioni.'}</small>
+                  </div>
+                  <div class="field">
+                    <label>${isEn ? 'Active at Game Start?' : 'Attivo a Inizio Partita?'}</label>
+                    <label style="display:flex;align-items:center;gap:8px;font-size:0.82rem;padding:9px 10px;border-radius:6px;background:var(--bg-0);border:1px solid var(--border);cursor:pointer">
+                      <input id="spv-start" type="checkbox" ${sel.activeAtStart?'checked':''}>
+                      <span>${isEn ? 'Yes, active from 1936 (add_ideas)' : 'Sì, attivo dal 1936 (add_ideas)'}</span>
+                    </label>
+                    <small style="font-size:0.68rem;color:var(--text-dim)">${isEn ? 'Uncheck if this spirit should only be unlocked later by a Focus, Event, or Decision.' : 'Deseleziona se questo spirito va sbloccato più avanti tramite Focus, Evento o Decisione.'}</small>
+                  </div>
                 </div>
-                <label style="display:flex;align-items:center;gap:8px;font-size:0.8rem;margin:6px 0 10px;cursor:pointer">
-                  <input id="spv-start" type="checkbox" ${sel.activeAtStart?'checked':''}>
-                  <span>${isEn ? 'Active at game start (add_ideas in history/countries)' : 'Attivo a inizio partita (add_ideas in history/countries)'}</span>
-                </label>
                 <div class="field">
                   <label>${isEn ? 'Localized Description (.yml)' : 'Descrizione Localizzata (.yml)'}</label>
                   <textarea id="spv-desc" rows="3">${PFS.escapeHtml(sel.desc || '')}</textarea>
@@ -290,26 +328,73 @@
                     </div>`; }).join('') || `<p style="color:var(--text-dim);font-size:0.8rem">${isEn ? 'No modifiers yet.' : 'Nessun modificatore ancora.'}</p>`}
                 </div>
                 <div class="field"><label>${isEn ? 'Editable Raw modifier = { ... }' : 'Blocco modificabile modifier = { ... }'}</label><textarea id="spv-mods-raw" rows="4">${PFS.escapeHtml(sel.modifiers || '')}</textarea></div>
-              ` : _tab === 'adv' ? `
-                <div class="field">
-                  <label>${isEn ? 'Quick Country Rule' : 'Regola Nazione rapida (rule)'}</label>
-                  <div style="display:flex;gap:6px;flex-wrap:wrap">
-                    <select id="spv-rule-k" style="flex:1;min-width:180px">${RULES.map(r => `<option value="${r}">${r}</option>`).join('')}</select>
-                    <select id="spv-rule-v" style="width:90px"><option value="yes">yes</option><option value="no">no</option></select>
-                    <button class="btn btn-sm btn-accent" id="spv-rule-add">${ic('plus', 12)} ${isEn ? 'Add' : 'Aggiungi'}</button>
+              ` : _tab === 'adv' ? (() => {
+                const rMap = parseRuleMap(sel.rule);
+                return `
+                <div class="spirit-hint-box">
+                  ${ic('info', 13)} ${isEn ? 'Use the visual switches below to control what this nation can and cannot do diplomatically, when the spirit stays active, and what happens when it is added or removed.' : 'Usa gli interruttori visuali qui sotto per decidere <strong>cosa la nazione può o non può fare</strong>, <strong>quando lo spirito è attivo</strong> e <strong>cosa succede quando viene aggiunto o rimosso</strong>.'}
+                </div>
+                <h4 style="margin:0 0 8px;color:var(--accent-2);font-size:0.86rem">${ic('shield', 14)} ${isEn ? 'Diplomatic Permissions (rule)' : 'Permessi Diplomatici (Regole)'}</h4>
+                <div style="margin-bottom:12px">
+                  ${RULES.map(r => {
+                    const st = rMap[r.k] || '';
+                    return `
+                      <div class="spirit-rule-card">
+                        <span class="quick-mod-ico" style="width:32px;height:32px">${ic(r.ico, 15)}</span>
+                        <div class="sr-meta">
+                          <strong>${PFS.escapeHtml(isEn ? r.en : r.it)}</strong>
+                          <small>${PFS.escapeHtml(isEn ? r.descEn : r.descIt)}</small>
+                        </div>
+                        <div class="spirit-tri-seg" data-rk="${r.k}">
+                          <button type="button" data-rv="" class="${st===''?'active-na':''}">—</button>
+                          <button type="button" data-rv="yes" class="${st==='yes'?'active-yes':''}">✓ ${isEn ? 'Yes' : 'Sì'}</button>
+                          <button type="button" data-rv="no" class="${st==='no'?'active-no':''}">✕ No</button>
+                        </div>
+                      </div>`;
+                  }).join('')}
+                </div>
+                <div class="grid-2" style="margin-bottom:12px">
+                  <div class="card" style="padding:10px">
+                    <strong style="font-size:0.8rem;color:var(--accent-2)">${ic('check', 13)} ${isEn ? 'Stay Active When (available)' : 'Attivo solo se (available)'}</strong>
+                    <div style="font-size:0.7rem;color:var(--text-dim);margin:2px 0 6px">${isEn ? 'Click a chip to add a condition:' : 'Clicca per aggiungere una condizione:'}</div>
+                    <div style="display:flex;flex-wrap:wrap;gap:4px">
+                      ${COND_PRESETS.map(c => `<button type="button" class="btn btn-sm spv-cond-add" data-tgt="available" data-code="${PFS.escapeHtml(c.code)}" style="padding:2px 7px;font-size:0.68rem">+ ${PFS.escapeHtml(isEn ? c.en : c.it)}</button>`).join('')}
+                    </div>
+                  </div>
+                  <div class="card" style="padding:10px">
+                    <strong style="font-size:0.8rem;color:var(--accent-2)">${ic('close', 13)} ${isEn ? 'Auto-Remove When (cancel)' : 'Si rimuove automaticamente se (cancel)'}</strong>
+                    <div style="font-size:0.7rem;color:var(--text-dim);margin:2px 0 6px">${isEn ? 'Click a chip to add a cancel trigger:' : 'Clicca per aggiungere una condizione di rimozione:'}</div>
+                    <div style="display:flex;flex-wrap:wrap;gap:4px">
+                      ${COND_PRESETS.map(c => `<button type="button" class="btn btn-sm spv-cond-add" data-tgt="cancel" data-code="${PFS.escapeHtml(c.code)}" style="padding:2px 7px;font-size:0.68rem">+ ${PFS.escapeHtml(isEn ? c.en : c.it)}</button>`).join('')}
+                    </div>
                   </div>
                 </div>
-                <div class="field"><label>rule = { ... }</label><textarea id="spv-rule" rows="2">${PFS.escapeHtml(sel.rule || '')}</textarea></div>
-                <div class="grid-2">
-                  <div class="field"><label>allowed = { ... }</label><textarea id="spv-allowed" rows="2">${PFS.escapeHtml(sel.allowed || '')}</textarea></div>
-                  <div class="field"><label>available = { ... }</label><textarea id="spv-avail" rows="2">${PFS.escapeHtml(sel.available || '')}</textarea></div>
+                <div class="grid-2" style="margin-bottom:10px">
+                  <div class="card" style="padding:10px">
+                    <strong style="font-size:0.8rem;color:var(--accent-2)">${ic('play', 13)} ${isEn ? 'When Spirit is Added (on_add)' : 'Quando viene Aggiunto (on_add)'}</strong>
+                    <div style="font-size:0.7rem;color:var(--text-dim);margin:2px 0 6px">${isEn ? 'Runs once the moment this spirit activates.' : 'Eseguito una sola volta appena lo spirito si attiva.'}</div>
+                    <button type="button" class="btn btn-sm btn-accent" id="spv-onadd-fx" style="width:100%">${ic('sparkles', 12)} ${isEn ? 'Pick from Effect Catalog (50+)' : 'Scegli dal Catalogo Effetti (50+)'}</button>
+                  </div>
+                  <div class="card" style="padding:10px">
+                    <strong style="font-size:0.8rem;color:var(--accent-2)">${ic('trash', 13)} ${isEn ? 'When Spirit is Removed (on_remove)' : 'Quando viene Rimosso (on_remove)'}</strong>
+                    <div style="font-size:0.7rem;color:var(--text-dim);margin:2px 0 6px">${isEn ? 'Runs once when this spirit disappears.' : 'Eseguito una sola volta quando lo spirito sparisce.'}</div>
+                    <button type="button" class="btn btn-sm btn-accent" id="spv-onrm-fx" style="width:100%">${ic('sparkles', 12)} ${isEn ? 'Pick from Effect Catalog (50+)' : 'Scegli dal Catalogo Effetti (50+)'}</button>
+                  </div>
                 </div>
-                <div class="field"><label>cancel = { ... }</label><textarea id="spv-cancel" rows="2">${PFS.escapeHtml(sel.cancel || '')}</textarea></div>
-                <div class="grid-2">
-                  <div class="field"><label>on_add = { ... } <button type="button" class="btn btn-sm" id="spv-onadd-fx" style="padding:1px 6px;font-size:0.68rem">+ Effetti</button></label><textarea id="spv-onadd" rows="3">${PFS.escapeHtml(sel.on_add || '')}</textarea></div>
-                  <div class="field"><label>on_remove = { ... } <button type="button" class="btn btn-sm" id="spv-onrm-fx" style="padding:1px 6px;font-size:0.68rem">+ Effetti</button></label><textarea id="spv-onrm" rows="3">${PFS.escapeHtml(sel.on_remove || '')}</textarea></div>
-                </div>
-              ` : `
+                <details style="border:1px solid var(--border);border-radius:8px;padding:8px">
+                  <summary style="cursor:pointer;font-size:0.78rem;font-weight:700;color:var(--text-muted)">${ic('code', 13)} ${isEn ? 'Edit Raw Trigger / Rule Code (Advanced)' : 'Modifica Codice Trigger / Regole (Avanzato)'}</summary>
+                  <div class="field" style="margin-top:8px"><label>rule = { ... }</label><textarea id="spv-rule" rows="2">${PFS.escapeHtml(sel.rule || '')}</textarea></div>
+                  <div class="grid-2">
+                    <div class="field"><label>allowed = { ... }</label><textarea id="spv-allowed" rows="2">${PFS.escapeHtml(sel.allowed || '')}</textarea></div>
+                    <div class="field"><label>available = { ... }</label><textarea id="spv-avail" rows="2">${PFS.escapeHtml(sel.available || '')}</textarea></div>
+                  </div>
+                  <div class="field"><label>cancel = { ... }</label><textarea id="spv-cancel" rows="2">${PFS.escapeHtml(sel.cancel || '')}</textarea></div>
+                  <div class="grid-2">
+                    <div class="field"><label>on_add = { ... }</label><textarea id="spv-onadd" rows="2">${PFS.escapeHtml(sel.on_add || '')}</textarea></div>
+                    <div class="field"><label>on_remove = { ... }</label><textarea id="spv-onrm" rows="2">${PFS.escapeHtml(sel.on_remove || '')}</textarea></div>
+                  </div>
+                </details>`;
+              })() : `
                 <div style="display:flex;justify-content:flex-end;margin-bottom:6px">
                   <button class="btn btn-sm" id="spv-copy-code">${ic('copy', 13)} ${isEn ? 'Copy Code' : 'Copia Codice'}</button>
                 </div>
@@ -410,6 +495,30 @@
     });
     bind('spv-mods-raw', el => sel.modifiers = el.value);
 
+    root.querySelectorAll('.spv-cost-preset').forEach(b => b.onclick = () => {
+      if (b.dataset.c === 'custom') { document.getElementById('spv-cost').focus(); return; }
+      sel.removal_cost = parseInt(b.dataset.c, 10);
+      PFS.save(); window.renderSpiritsView(root);
+    });
+    root.querySelectorAll('.spirit-tri-seg button').forEach(b => b.onclick = () => {
+      const rk = b.parentNode.dataset.rk;
+      const rv = b.dataset.rv;
+      const map = parseRuleMap(sel.rule);
+      if (!rv) delete map[rk]; else map[rk] = rv;
+      sel.rule = serializeRuleMap(map);
+      PFS.save(); window.renderSpiritsView(root);
+    });
+    root.querySelectorAll('.spv-cond-add').forEach(b => b.onclick = () => {
+      const tgt = b.dataset.tgt;
+      const code = b.dataset.code;
+      const cur = String(sel[tgt] || '').trim();
+      if (!cur.includes(code)) {
+        sel[tgt] = (cur ? cur + '\n' : '') + code;
+        PFS.save();
+        PFS.toast(isEn ? `Condition added to ${tgt}` : `Condizione aggiunta a ${tgt}`, 'ok');
+        window.renderSpiritsView(root);
+      }
+    });
     const ruleAdd = document.getElementById('spv-rule-add');
     if (ruleAdd) ruleAdd.onclick = () => {
       const k = document.getElementById('spv-rule-k').value;

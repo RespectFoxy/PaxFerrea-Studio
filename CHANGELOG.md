@@ -1,5 +1,16 @@
 # Changelog — Pax Ferrea Studio
 
+## v6.8.0 — 2026-12-31 (Visual Icon-Rich Rules, Conditions & Plain-Language National Spirits)
+### 🇮🇹 Novità principali (Italiano)
+- **Addio campi vuoti tecnici in Spiriti Nazionali:** la scheda **Regole & Trigger** è stata ridisegnata con **card visuali a icone** e **interruttori a 3 stati (`—` / `✓ Sì` / `✕ No`)** per ogni permesso diplomatico (creare fazioni, entrare in fazioni, inviare volontari, creare puppet, dichiarare guerra, imporre governo, abbassare tensione), spiegate in linguaggio semplice.
+- **Condizioni e Rimozione spiegate e visuali:** preset rapidi a 1 clic per `available` e `cancel` (*Solo in Guerra*, *Solo in Pace*, *In Fazione*, *Indipendente*, ideologie) e selettore visuale **Permanente (-1) / 150 PP / Altro** con spiegazione chiara di cos'è il *Costo di Rimozione*.
+- **Effetti `on_add` e `on_remove` guidati:** collegati direttamente al Catalogo Effetti (50+), mentre il codice grezzo resta ordinatamente accessibile nel pannello collassabile *Avanzato*.
+
+### 🇬🇧 What's New (English UK)
+- **No more empty technical textareas in National Spirits:** the **Rules & Triggers** tab now uses **icon-rich visual cards** with **3-state switches (`—` / `✓ Yes` / `✕ No`)** for every diplomatic rule, each explained in plain language.
+- **Visual conditions & explained Removal Cost:** 1-click preset chips for `available` and `cancel` (*Only at War*, *Only at Peace*, *In Faction*, *Independent*, ideologies) plus a visual **Permanent (-1) / 150 PP / Custom** selector explaining how Removal Cost works in HOI4.
+- **Guided `on_add` / `on_remove` effects:** wired directly to the 50+ Effect Composer, with raw trigger/rule code neatly tucked inside a collapsible *Advanced* section.
+
 ## v6.7.0 — 2026-12-31 (60+ Categorized Spirit Modifiers & Authentic In-Game HOI4 Preview)
 ### 🇮🇹 Novità principali (Italiano)
 - **Catalogo Modificatori Spiriti Nazionali ampliato (60+ modificatori in 8 categorie):** Politica, Economia, Ricerca, Esercito, Aria & Marina, Diplomazia e Occupazione, con filtro rapido di ricerca e guida chiara sui valori percentuali.

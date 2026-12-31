@@ -1424,6 +1424,54 @@ button.card strong,
   border: 1px solid var(--border);
   margin-bottom: 8px;
 }
+/* === v6.8.0 Visual National Spirits Rule & Condition Cards === */
+.spirit-hint-box {
+  background: rgba(212, 175, 99, 0.08);
+  border: 1px solid rgba(212, 175, 99, 0.28);
+  border-radius: var(--radius-sm);
+  padding: 8px 11px;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  line-height: 1.45;
+  margin-bottom: 10px;
+}
+.spirit-rule-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-0);
+  border: 1px solid var(--border);
+  margin-bottom: 6px;
+}
+.spirit-rule-card .sr-meta { flex: 1; min-width: 0; }
+.spirit-rule-card strong { display: block; font-size: 0.82rem; color: var(--text); }
+.spirit-rule-card small { display: block; font-size: 0.71rem; color: var(--text-dim); margin-top: 1px; }
+.spirit-tri-seg {
+  display: inline-flex;
+  background: var(--bg-1);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 2px;
+  gap: 2px;
+  flex-shrink: 0;
+}
+.spirit-tri-seg button {
+  border: none;
+  background: transparent;
+  color: var(--text-dim);
+  padding: 4px 8px;
+  border-radius: 4px;
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.spirit-tri-seg button.active-yes { background: rgba(63, 207, 142, 0.22); color: #6ee7a8; }
+.spirit-tri-seg button.active-no  { background: rgba(232, 102, 102, 0.22); color: #ff9c9c; }
+.spirit-tri-seg button.active-na  { background: var(--bg-3); color: var(--text); }
 .map-tooltip {
   position: fixed;
   pointer-events: none;
