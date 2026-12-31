@@ -1,5 +1,14 @@
 # Changelog — Pax Ferrea Studio
 
+## v6.10.0 — 2026-12-31 (Universal Drag & Drop & Single-File Import Everywhere)
+### 🇮🇹 Novità principali (Italiano)
+- **Sistema Drag & Drop universale (`web/js/drag_drop.js`):** trascina **qualsiasi singolo file** ovunque dentro l'app per importarlo automaticamente con riconoscimento intelligente del tipo: **Focus (`.txt`)**, **Spiriti Nazionali (`.txt`)**, **Localizzazione (`.yml`)**, **Progetto o Tema (`.json`)** e **Immagini (`.png`/`.jpg`)**.
+- **Drop zone chiare nel Mod Hub e import `.txt` singolo negli Spiriti:** nuova area cliccabile e trascinabile nel **Mod Hub** con indicazione esplicita di tutti i formati supportati, più pulsante **`↑ .txt`** diretto dentro **Spiriti Nazionali** per importare un singolo file `ideas/*.txt` dal PC.
+
+### 🇬🇧 What's New (English UK)
+- **Universal Drag & Drop system (`web/js/drag_drop.js`):** drag **any single file** anywhere into the app to auto-detect and import it immediately: **Focuses (`.txt`)**, **National Spirits (`.txt`)**, **Localisation (`.yml`)**, **Project or Theme (`.json`)**, and **Images (`.png`/`.jpg`)**.
+- **Clear drop zone in Mod Hub & single `.txt` import in Spirits:** new clickable/droppable zone in **Mod Hub** clearly listing all supported single-file types, plus a direct **`↑ .txt`** button inside **National Spirits** to import a single `ideas/*.txt` file from your PC.
+
 ## v6.9.0 — 2026-12-31 (Fix Backwards Typing, Spirits Tab 1 Layout & Active Toggle Chips)
 ### 🇮🇹 Novità principali (Italiano)
 - **Fix scrittura al contrario nei campi di ricerca:** corretto il ripristino del cursore (`setSelectionRange`) nella ricerca del **Catalogo Effetti** e negli **Spiriti Nazionali**, così scrivere parole procede sempre da sinistra verso destra.

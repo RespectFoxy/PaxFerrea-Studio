@@ -204,9 +204,12 @@
       <div style="display:grid;grid-template-columns:280px 1fr;gap:14px;align-items:start">
         <!-- Left Roster -->
         <div class="card">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:4px;flex-wrap:wrap">
             <h3 style="margin:0">${ic('sparkles', 15)} ${isEn ? 'National Spirits' : 'Spiriti Nazionali'} (${spirits.length})</h3>
-            <button class="btn btn-accent btn-sm" id="spv-add">${ic('plus', 13)} ${isEn ? 'New' : 'Nuovo'}</button>
+            <div style="display:flex;gap:4px">
+              <button class="btn btn-sm" id="spv-imp-file" title="${isEn ? 'Import a single ideas .txt file from PC' : 'Importa un singolo file .txt degli spiriti dal PC'}">${ic('upload', 12)} .txt</button>
+              <button class="btn btn-accent btn-sm" id="spv-add">${ic('plus', 13)} ${isEn ? 'New' : 'Nuovo'}</button>
+            </div>
           </div>
           <input id="spv-q" type="text" value="${PFS.escapeHtml(_q)}" placeholder="${isEn ? 'Search spirits...' : 'Cerca spirito...'}" style="margin-bottom:8px">
           <div style="display:flex;flex-direction:column;gap:5px;max-height:520px;overflow-y:auto;padding-right:3px">
@@ -434,6 +437,10 @@
       if (f) { f.focus(); try { f.setSelectionRange(pos, pos); } catch (_) {} }
     };
 
+    const impSpBtn = document.getElementById('spv-imp-file');
+    if (impSpBtn) impSpBtn.onclick = () => {
+      if (PFS.pickSingleFileFromPc) PFS.pickSingleFileFromPc('.txt', f => PFS.importSingleFile && PFS.importSingleFile(f));
+    };
     document.getElementById('spv-add').onclick = () => {
       const idx = spirits.length + 1;
       const ns = normSpirit({

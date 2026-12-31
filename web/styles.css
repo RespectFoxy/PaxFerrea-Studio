@@ -1472,6 +1472,42 @@ button.card strong,
 .spirit-tri-seg button.active-yes { background: rgba(63, 207, 142, 0.22); color: #6ee7a8; }
 .spirit-tri-seg button.active-no  { background: rgba(232, 102, 102, 0.22); color: #ff9c9c; }
 .spirit-tri-seg button.active-na  { background: var(--bg-3); color: var(--text); }
+/* === v6.10.0 Universal Drag & Drop Overlay & Dropzone === */
+.pf-drop-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 400;
+  background: rgba(8, 12, 20, 0.84);
+  backdrop-filter: blur(6px);
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.pf-drop-card {
+  padding: 38px 46px;
+  border-radius: 16px;
+  border: 2px dashed var(--accent);
+  background: var(--bg-1);
+  text-align: center;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+  max-width: min(560px, 92vw);
+}
+.pf-dropzone {
+  border: 2px dashed rgba(212, 175, 99, 0.45);
+  border-radius: var(--radius-sm);
+  background: rgba(212, 175, 99, 0.05);
+  padding: 14px 16px;
+  text-align: center;
+  cursor: pointer;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  transition: border-color 150ms, background 150ms;
+}
+.pf-dropzone:hover {
+  border-color: var(--accent);
+  background: rgba(212, 175, 99, 0.12);
+  color: var(--text);
+}
 .map-tooltip {
   position: fixed;
   pointer-events: none;

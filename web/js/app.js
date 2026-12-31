@@ -426,6 +426,11 @@
             <button class="btn btn-sm" id="hub-reset-demo">${ic('reset', 13)} ${PFS.escapeHtml(PFS.t('hub_reset_demo'))}</button>
           </div>
           <div id="hub-scan-out" style="margin-top:12px"></div>
+          <div class="pf-dropzone" id="hub-dropzone" style="margin-top:12px">
+            ${ic('upload', 18)}<br>
+            <strong>${PFS.prefs.lang === 'en' ? 'Drag & Drop a Single File Here (or click to browse)' : 'Trascina qui un Singolo File (o clicca per sceglierlo dal PC)'}</strong><br>
+            <small>${PFS.prefs.lang === 'en' ? 'Focus (.txt) · National Spirits (.txt) · Localisation (.yml) · Project/Theme (.json) · Image (.png/.jpg)' : 'Focus (.txt) · Spiriti Nazionali (.txt) · Localizzazione (.yml) · Progetto/Tema (.json) · Immagine (.png/.jpg)'}</small>
+          </div>
         </div>
 
         <div class="card">
@@ -501,6 +506,10 @@
     };
     document.getElementById('hub-reset-demo').onclick = () => {
       PFS.resetDemo(); PFS.applyPrefs(); renderHub(root); PFS.toast('Progetto Demo ripristinato');
+    };
+    const hdz = document.getElementById('hub-dropzone');
+    if (hdz) hdz.onclick = () => {
+      if (PFS.pickSingleFileFromPc) PFS.pickSingleFileFromPc('.txt,.yml,.yaml,.json,.png,.jpg,.jpeg,.webp', f => PFS.importSingleFile && PFS.importSingleFile(f));
     };
   }
 
