@@ -27,8 +27,13 @@
 
   function getActiveSectionKey() {
     const v = PFS.currentView || 'hub';
-    const lockable = ['focus', 'nation', 'events', 'loc', 'gui', 'map', 'scenario'];
-    return lockable.indexOf(v) >= 0 ? v : '';
+    const nationScoped = ['focus', 'nation', 'events', 'loc'];
+    if (nationScoped.indexOf(v) >= 0) {
+      const tag = (PFS.project && PFS.project.tag && PFS.project.tag !== '---') ? PFS.project.tag.toUpperCase() : '';
+      return tag ? `${v}:${tag}` : '';
+    }
+    const globalLockable = ['gui', 'map', 'scenario'];
+    return globalLockable.indexOf(v) >= 0 ? v : '';
   }
 
   function enforceReadOnlyBanner() {
@@ -86,6 +91,9 @@
 
   async function heartbeat(forcePull) {
     if (!prefs.enabled || !PFS.backendStatus || !PFS.backendStatus.mod_path) return;
+    if (state.heartbeatInFlight) return;
+    state.heartbeatInFlight = true;
+    const t0 = Date.now();
     if (PFS.backendStatus.client_id && prefs.userId !== PFS.backendStatus.client_id) {
       prefs.userId = PFS.backendStatus.client_id;
       savePrefs();
@@ -121,6 +129,10 @@
         }
       }
     } catch (_) {}
+    finally {
+      state.heartbeatInFlight = false;
+      state.lastRttMs = Date.now() - t0;
+    }
   }
 
   async function pullState(force) {
@@ -129,31 +141,66 @@
       if (res && res.ok && res.project_json) {
         if (!force && res.shared_sender_id && res.shared_sender_id === prefs.userId) return;
         state.lastSharedMtime = res.shared_mtime || state.lastSharedMtime;
-        PFS.project = JSON.parse(res.project_json);
-        if (PFS.save) PFS.save();
-        if (PFS.applyPrefs) PFS.applyPrefs();
-        const ae = document.activeElement;
-        const isTyping = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT');
-        if (!isTyping) {
-          const activeNav = document.querySelector('.nav-item.active');
-          if (activeNav) activeNav.click();
+        const remote = JSON.parse(res.project_json);
+        if (!remote) return;
+        PFS._fromRemotePull = true;
+        try {
+          const myTag = (PFS.project && PFS.project.tag) || '---';
+          const remTag = remote.tag || '---';
+          if (force || remTag === myTag || myTag === '---') {
+            PFS.project = Object.assign(PFS.project || {}, remote);
+            if (PFS.save) PFS.save();
+            if (PFS.applyPrefs) PFS.applyPrefs();
+            const ae = document.activeElement;
+            const isTyping = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT');
+            if (!isTyping) {
+              const activeNav = document.querySelector('.nav-item.active');
+              if (activeNav) activeNav.click();
+            }
+            PFS.toast(PFS.prefs.lang === 'en' ? `Live update received (${remTag})` : `Aggiornamento live ricevuto (${remTag})`, 'ok');
+          } else {
+            // Merge into nations cache without interrupting the user's current nation!
+            PFS.project.nations = PFS.project.nations || {};
+            if (remote.nations) {
+              Object.keys(remote.nations).forEach(t => {
+                if (t !== myTag) PFS.project.nations[t] = remote.nations[t];
+              });
+            }
+            if (remTag && remTag !== '---') {
+              PFS.project.nations[remTag] = {
+                nation: remote.nation, treeId: remote.treeId, focuses: remote.focuses,
+                events: remote.events, decisions: remote.decisions, localisation: remote.localisation
+              };
+            }
+            if (PFS.save) PFS.save();
+            PFS.toast(PFS.prefs.lang === 'en' ? `Background update saved for [${remTag}]` : `Aggiornamento salvato in background per [${remTag}]`, 'ok');
+          }
+        } finally {
+          PFS._fromRemotePull = false;
         }
-        PFS.toast('Aggiornamento ricevuto da un collaboratore!', 'ok');
       }
     } catch (_) {}
+  }
+
+  function scheduleNextHeartbeat() {
+    if (!prefs.enabled) return;
+    const delay = (state.lastRttMs && state.lastRttMs > 1500) ? 4500 : 2500;
+    state.timer = setTimeout(async () => {
+      await heartbeat(false);
+      scheduleNextHeartbeat();
+    }, delay);
   }
 
   function startLoop() {
     stopLoop();
     if (prefs.enabled) {
-      heartbeat();
-      state.timer = setInterval(() => heartbeat(false), 5000);
+      heartbeat(false).then(() => scheduleNextHeartbeat());
     }
     updateTopbarBadge();
   }
 
   function stopLoop() {
-    if (state.timer) { clearInterval(state.timer); state.timer = null; }
+    if (state.timer) { clearTimeout(state.timer); state.timer = null; }
   }
 
   PFS.collab = {

@@ -128,6 +128,9 @@
         localStorage.setItem(STORAGE_KEY, JSON.stringify({ prefs: this.prefs, project: this.project }));
       } catch (e) {}
       if (this.updateHistoryButtons) this.updateHistoryButtons();
+      if (!this._fromRemotePull && this.collab && this.collab.prefs && this.collab.prefs.enabled && this.collab.pushState) {
+        this.collab.pushState('Auto-sync');
+      }
     },
 
     history: { past: [], future: [], baseline: null },

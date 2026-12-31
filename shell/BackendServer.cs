@@ -365,7 +365,11 @@ namespace PaxFerreaStudio
             {
                 string rel = MakeRel(targetPath, ModPath);
                 string stamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
-                string bakPath = Path.Combine(ModPath, "_pax_ferrea_backups", stamp, rel);
+                string modSlug = Regex.Replace(Path.GetFileName(ModPath.TrimEnd('\\', '/')) ?? "mod", @"[^A-Za-z0-9_\-]", "_");
+                string localBase = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "PaxFerreaStudio", "backups", modSlug, stamp);
+                string bakPath = Path.Combine(localBase, rel);
                 string dir = Path.GetDirectoryName(bakPath);
                 if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
                 File.Copy(targetPath, bakPath, true);
@@ -2391,7 +2395,10 @@ namespace PaxFerreaStudio
             Directory.CreateDirectory(Path.GetDirectoryName(dest));
             if (File.Exists(dest))
             {
-                string bakDir = Path.Combine(ModPath, "_backup");
+                string modSlug = Regex.Replace(Path.GetFileName((ModPath ?? "").TrimEnd('\\', '/')) ?? "mod", @"[^A-Za-z0-9_\-]", "_");
+                string bakDir = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "PaxFerreaStudio", "backups", modSlug, "loc");
                 Directory.CreateDirectory(bakDir);
                 File.Copy(dest, Path.Combine(bakDir, Path.GetFileName(dest) + ".bak"), true);
             }
@@ -2705,26 +2712,16 @@ namespace PaxFerreaStudio
                         long ts = p.ContainsKey("ts") ? Convert.ToInt64(p["ts"]) : 0;
                         long fts = (long)(File.GetLastWriteTimeUtc(f) - new DateTime(1970, 1, 1)).TotalSeconds;
                         long effTs = ts > 0 ? ts : fts;
-                        if (now - effTs > 120) { try { File.Delete(f); } catch { } continue; }
-                        if (now - effTs > 45) continue;
+                        if (now - effTs > 600) { try { File.Delete(f); } catch { } continue; }
+                        if (now - effTs > 180) continue;
                         string puid = p.ContainsKey("user_id") ? Convert.ToString(p["user_id"]) : "";
-                        string puname = p.ContainsKey("user_name") ? Convert.ToString(p["user_name"]).Trim().ToLowerInvariant() : "";
                         if (string.IsNullOrEmpty(puid)) continue;
                         if (puid == uid) continue;
-                        // Deduplicate same user_name (prevents seeing yourself twice after reinstall/update)
-                        if (!string.IsNullOrEmpty(puname) && byNameToUid.ContainsKey(puname))
-                        {
-                            string existingUid = byNameToUid[puname];
-                            if (existingUid == uid) { try { File.Delete(f); } catch { } continue; }
-                            if (byUidTs.ContainsKey(existingUid) && effTs <= byUidTs[existingUid]) { continue; }
-                            byUid.Remove(existingUid);
-                            byUidTs.Remove(existingUid);
-                        }
+                        // Deduplicate strictly by user_id (never drop a friend with the same display name!)
                         if (!byUidTs.ContainsKey(puid) || effTs > byUidTs[puid])
                         {
                             byUid[puid] = p;
                             byUidTs[puid] = effTs;
-                            if (!string.IsNullOrEmpty(puname)) byNameToUid[puname] = puid;
                         }
                     }
                     catch { }
@@ -2792,7 +2789,7 @@ namespace PaxFerreaStudio
                 catch (IOException)
                 {
                     if (attempt == 2) return;
-                    Thread.Sleep(120);
+                    Thread.Sleep(40);
                 }
                 catch { return; }
             }
@@ -3128,6 +3125,23 @@ namespace PaxFerreaStudio
             return new Dictionary<string, object> { { "ok", true }, { "mod_path", ModPath }, { "providers", providers } };
         }
 
+        private static bool IsExcludedCopyDir(string name)
+        {
+            return name.Equals(".git", StringComparison.OrdinalIgnoreCase) ||
+                   name.Equals("apps", StringComparison.OrdinalIgnoreCase) ||
+                   name.Equals("_backup", StringComparison.OrdinalIgnoreCase) ||
+                   name.Equals("_pax_ferrea_backups", StringComparison.OrdinalIgnoreCase) ||
+                   name.Equals(".asset", StringComparison.OrdinalIgnoreCase) ||
+                   name.Equals(".vs", StringComparison.OrdinalIgnoreCase) ||
+                   name.Equals("build", StringComparison.OrdinalIgnoreCase) ||
+                   name.Equals("dist", StringComparison.OrdinalIgnoreCase) ||
+                   name.Equals("tools", StringComparison.OrdinalIgnoreCase) ||
+                   name.Equals("docs", StringComparison.OrdinalIgnoreCase) ||
+                   name.Equals("node_modules", StringComparison.OrdinalIgnoreCase) ||
+                   name.Equals("__pycache__", StringComparison.OrdinalIgnoreCase) ||
+                   name.Equals(".pf_collab", StringComparison.OrdinalIgnoreCase);
+        }
+
         private static int CountModFiles(string src)
         {
             int c = 0;
@@ -3136,11 +3150,7 @@ namespace PaxFerreaStudio
                 c += Directory.GetFiles(src).Length;
                 foreach (string d in Directory.GetDirectories(src))
                 {
-                    string name = Path.GetFileName(d);
-                    if (name.Equals(".git", StringComparison.OrdinalIgnoreCase) ||
-                        name.Equals("apps", StringComparison.OrdinalIgnoreCase) ||
-                        name.Equals("_backup", StringComparison.OrdinalIgnoreCase))
-                        continue;
+                    if (IsExcludedCopyDir(Path.GetFileName(d))) continue;
                     c += CountModFiles(d);
                 }
             }
@@ -3161,10 +3171,7 @@ namespace PaxFerreaStudio
             foreach (string d in Directory.GetDirectories(src))
             {
                 string name = Path.GetFileName(d);
-                if (name.Equals(".git", StringComparison.OrdinalIgnoreCase) ||
-                    name.Equals("apps", StringComparison.OrdinalIgnoreCase) ||
-                    name.Equals("_backup", StringComparison.OrdinalIgnoreCase))
-                    continue;
+                if (IsExcludedCopyDir(name)) continue;
                 CopyModRecursive(d, Path.Combine(dst, name));
             }
         }
@@ -3294,13 +3301,17 @@ namespace PaxFerreaStudio
                 string safe = Regex.Replace(folderName, @"[^A-Za-z0-9_\- ]", "_").Trim();
                 if (string.IsNullOrEmpty(safe)) safe = "PaxFerrea_Mod_Condivisa";
                 dest = Path.Combine(targetDir, safe);
-                _copyActive = true;
-                _copyDone = 0;
-                _copyTotal = Math.Max(1, CountModFiles(ModPath));
-                _copyCurrent = "";
-                _copyStartUtc = DateTime.UtcNow;
-                try { CopyModRecursive(ModPath, dest); }
-                finally { _copyActive = false; }
+                // Prevent collaborators from duplicating an already-shared mod onto their own Google Drive
+                if (!Directory.Exists(Path.Combine(dest, ".pf_collab")))
+                {
+                    _copyActive = true;
+                    _copyDone = 0;
+                    _copyTotal = Math.Max(1, CountModFiles(ModPath));
+                    _copyCurrent = "";
+                    _copyStartUtc = DateTime.UtcNow;
+                    try { CopyModRecursive(ModPath, dest); }
+                    finally { _copyActive = false; }
+                }
             }
 
             string collabDir = Path.Combine(dest, ".pf_collab");

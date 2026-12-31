@@ -1,5 +1,22 @@
 # Changelog — Pax Ferrea Studio
 
+## v6.2.0 — 2026-12-31 (Per-Nation Sync Locks, Fast Real-Time Collab, Portrait Fix & Zero-Bloat Drive Backups)
+### 🇮🇹 Novità principali (Italiano)
+- **Lucchetti granulari per nazione (`focus:DIE`, `nation:ALB`, ecc.):** modificare una nazione **non blocca più** chi lavora su una nazione diversa! Il blocco si attiva solo se due utenti aprono esattamente la stessa sezione della stessa nazione.
+- **Sync in tempo reale & merge per nazione:** ogni modifica viene sincronizzata automaticamente in background (`Auto-sync`) e le modifiche ricevute su nazioni diverse vengono salvate nella cache senza mai cambiare la nazione su cui stai lavorando.
+- **Fix sparizione amici in Collabora:** rimossa la deduplicazione errata per nome (`user_name`) che faceva sparire i collaboratori con lo stesso nome; ora la presenza usa solo `user_id` con timeout sicuro per Google Drive (`180s`).
+- **Connessione molto più veloce:** aggiunto guard `heartbeatInFlight` (niente più richieste accodate), polling adattivo (`2.5s` / `4.5s`) e retry disco rapido (`40ms`).
+- **Zero riempimento di Google Drive:** tutti i backup automatici (`_pax_ferrea_backups` e `_backup`) sono stati spostati in locale in `%LOCALAPPDATA%\PaxFerreaStudio\backups\`; escluse cartelle pesanti/inutili dalla copia su Drive (`tools`, `docs`, `.asset`, `build`, `dist`, ecc.) e aggiunta protezione anti-duplicazione se la cartella `.pf_collab` esiste già.
+- **Auto-caricamento ritratti leader (es. Otto von Habsburg / `DIE`):** la schermata Nazione idrata automaticamente `leaders`, `party_variants` e ritratti dalla Mod anche per nazioni già salvate in cache.
+
+### 🇬🇧 What's New (English UK)
+- **Granular per-nation sync locks (`focus:DIE`, `nation:ALB`, etc.):** editing one nation **no longer locks** collaborators working on a different nation! Locks only apply when two users open the exact same section of the exact same nation.
+- **Real-time auto-sync & per-nation merge:** edits sync automatically in the background (`Auto-sync`), and incoming updates for other nations merge cleanly into cache without interrupting your active nation.
+- **Fixed disappearing friends in Collaborate:** removed faulty `user_name` deduplication that hid collaborators sharing the same display name; presence now deduplicates strictly by `user_id` with a Drive-safe `180s` timeout.
+- **Much faster connection:** added `heartbeatInFlight` guard (prevents request pile-up), adaptive polling (`2.5s` / `4.5s`), and faster disk retry (`40ms`).
+- **Zero Google Drive bloat:** all automatic backups (`_pax_ferrea_backups` and `_backup`) now save locally under `%LOCALAPPDATA%\PaxFerreaStudio\backups\`; excluded heavy/unneeded directories from Drive copy (`tools`, `docs`, `.asset`, `build`, `dist`, etc.) and prevented re-copying when `.pf_collab` already exists.
+- **Auto-hydrate cached leader portraits (e.g. Otto von Habsburg / `DIE`):** the Nation screen automatically fetches and populates `leaders`, `party_variants`, and portraits from the Mod for cached nations.
+
 ## v6.1.1 — 2026-12-31 (Hotfix: Instant Synchronous i18n Loading)
 ### 🇮🇹 Novità principali (Italiano)
 - **Fix chiavi di localizzazione grezze all'avvio (`title_hub`, `hub_hero_desc`, ecc.):** ora `build_all.py` genera automaticamente il bundle sincrono `web/js/i18n_builtin.js` da `languages/it.json` e `languages/en.json` e lo carica prima di `store.js`, garantendo che tutte le 201 chiavi siano disponibili istantaneamente fin dal primo frame senza mai mostrare chiavi grezze.

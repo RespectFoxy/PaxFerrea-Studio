@@ -377,6 +377,46 @@
       }
     }).catch(() => {});
 
+    // Auto-hydrate leaders & portraits from Mod/Vanilla when missing on cached nations (e.g. DIE Otto von Habsburg)
+    if (n.tag && n.tag !== '---' && (!leaders.length || !activePortrait) && !n._hydratedV62) {
+      n._hydratedV62 = true;
+      fetch(`/api/mod/nation-detail?tag=${encodeURIComponent(n.tag)}`).then(r => r.json()).then(det => {
+        if (!det || !det.ok) return;
+        let changed = false;
+        if (Array.isArray(det.leaders) && det.leaders.length && !leaders.length) {
+          n.leaders = det.leaders.map(ld => ({
+            id: ld.id || (n.tag + '_leader'),
+            nameKey: ld.name_key || ld.id || '',
+            name: ld.name || ld.id || 'Leader',
+            ideologyGroup: ld.ideology_group || (n.rulingIdeology || 'neutrality'),
+            subIdeology: ld.sub_ideology || ld.ideology_group || (n.rulingIdeology || 'neutrality'),
+            portraitSprite: ld.portrait_sprite || '',
+            portraitUrl: ld.portrait_url || '',
+            traits: Array.isArray(ld.traits) ? ld.traits : [],
+            desc: ld.desc || '',
+            expire: ld.expire || '1965.1.1.1',
+            recruitedAtStart: ld.recruited !== false,
+            isActive: !!(det.active_leader && det.active_leader.id === ld.id)
+          }));
+          changed = true;
+        }
+        if (det.active_leader && det.active_leader.portrait_url && !n.portraitDataUrl) {
+          n.portraitDataUrl = det.active_leader.portrait_url;
+          changed = true;
+        }
+        if (Array.isArray(det.party_variants) && det.party_variants.length && !partyVariants.length) {
+          n.partyVariants = det.party_variants.map(pv => ({
+            id: pv.id, ideology: pv.ideology || 'neutrality',
+            shortKey: pv.short_key || pv.id, shortName: pv.short_name || pv.ideology,
+            longKey: pv.long_key || (pv.id + '_long'), longName: pv.long_name || pv.short_name,
+            isDefault: pv.is_default !== false
+          }));
+          changed = true;
+        }
+        if (changed) { PFS.save(); window.renderNationView(root); }
+      }).catch(() => {});
+    }
+
     const ptBtn = document.getElementById('pt-convert');
     if (ptBtn) ptBtn.onclick = () => {
       const fi = document.getElementById('pt-file');
