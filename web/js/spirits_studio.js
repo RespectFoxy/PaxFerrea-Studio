@@ -2,43 +2,101 @@
  * Create, edit, localize, pick GFX icons, build visual modifiers, rules & live Clausewitz/.yml previews.
  */
 (function () {
-  const MODIFIERS = [
-    { k: 'political_power_gain',                it: 'Potere Politico giornaliero',       en: 'Daily Political Power Gain',     def: '0.15' },
-    { k: 'political_power_factor',              it: 'Potere Politico (%)',               en: 'Political Power Factor',         def: '0.10' },
-    { k: 'stability_factor',                    it: 'Stabilità (%)',                     en: 'Stability Factor',               def: '0.05' },
-    { k: 'war_support_factor',                  it: 'Supporto Bellico (%)',              en: 'War Support Factor',             def: '0.05' },
-    { k: 'consumer_goods_factor',               it: 'Beni di Consumo (%)',               en: 'Consumer Goods Factor',          def: '-0.05' },
-    { k: 'production_factory_max_efficiency_factor', it: 'Efficienza Prod. Max (%)',     en: 'Production Efficiency Cap',      def: '0.10' },
-    { k: 'production_factory_efficiency_gain_factor', it: 'Crescita Efficienza (%)',     en: 'Production Efficiency Growth',   def: '0.10' },
-    { k: 'industrial_capacity_factory',         it: 'Output Fabbriche Militari (%)',     en: 'Factory Output',                 def: '0.10' },
-    { k: 'industrial_capacity_dockyard',        it: 'Output Cantieri Navali (%)',        en: 'Dockyard Output',                def: '0.10' },
-    { k: 'production_speed_buildings_factor',   it: 'Velocità Costruzione (%)',          en: 'Construction Speed',             def: '0.10' },
-    { k: 'production_speed_industrial_complex_factor', it: 'Costruzione Civili (%)',     en: 'Civ Factory Build Speed',        def: '0.10' },
-    { k: 'production_speed_arms_factory_factor', it: 'Costruzione Militari (%)',         en: 'Mil Factory Build Speed',        def: '0.10' },
-    { k: 'local_resources_factor',              it: 'Risorse Locali (%)',                en: 'Resource Gain Efficiency',       def: '0.10' },
-    { k: 'research_speed_factor',               it: 'Velocità Ricerca (%)',              en: 'Research Speed',                 def: '0.05' },
-    { k: 'conscription',                        it: 'Popolazione Reclutabile',           en: 'Recruitable Population',         def: '0.01' },
-    { k: 'conscription_factor',                 it: 'Fattore Reclutamento (%)',          en: 'Recruitable Pop Factor',         def: '0.10' },
-    { k: 'army_org_factor',                     it: 'Organizzazione Esercito (%)',       en: 'Army Organization',              def: '0.05' },
-    { k: 'army_morale_factor',                  it: 'Tasso di Recupero Esercito (%)',    en: 'Division Recovery Rate',         def: '0.10' },
-    { k: 'army_attack_factor',                  it: 'Attacco Esercito (%)',              en: 'Division Attack',                def: '0.05' },
-    { k: 'army_defence_factor',                 it: 'Difesa Esercito (%)',               en: 'Division Defense',               def: '0.05' },
-    { k: 'army_core_attack_factor',             it: 'Attacco su Core (%)',               en: 'Core Territory Attack',          def: '0.10' },
-    { k: 'army_core_defence_factor',            it: 'Difesa su Core (%)',                en: 'Core Territory Defense',         def: '0.10' },
-    { k: 'supply_consumption_factor',           it: 'Consumo Rifornimenti (%)',          en: 'Supply Consumption',             def: '-0.10' },
-    { k: 'training_time_factor',                it: 'Tempo Addestramento (%)',           en: 'Training Time',                  def: '-0.10' },
-    { k: 'experience_gain_army_factor',         it: 'XP Esercito (%)',                   en: 'Army XP Gain',                   def: '0.15' },
-    { k: 'command_power_gain',                  it: 'Command Power giornaliero',         en: 'Daily Command Power Gain',       def: '0.25' },
-    { k: 'fuel_gain_factor',                    it: 'Guadagno Carburante (%)',           en: 'Fuel Gain',                      def: '0.10' },
-    { k: 'attrition',                           it: 'Logoramento (Attrition)',           en: 'Attrition',                      def: '-0.10' },
-    { k: 'drift_defence_factor',                it: 'Difesa da Derive Ideologiche (%)',  en: 'Ideology Drift Defense',         def: '0.25' },
-    { k: 'justify_war_goal_time',               it: 'Tempo Giustificazione Guerra (%)',  en: 'Justify War Goal Time',          def: '-0.25' },
-    { k: 'guarantee_cost',                      it: 'Costo Garanzia (%)',                en: 'Guarantee Cost',                 def: '-0.25' },
-    { k: 'send_volunteer_size',                 it: 'Max Volontari',                     en: 'Volunteer Divisions',            def: '2' },
-    { k: 'trade_opinion_factor',                it: 'Opinione Commerciale (%)',          en: 'Trade Deal Opinion',             def: '0.25' },
-    { k: 'resistance_growth',                   it: 'Crescita Resistenza (%)',           en: 'Resistance Growth',              def: '-0.10' },
-    { k: 'compliance_gain',                     it: 'Crescita Compliance (%)',           en: 'Compliance Growth',              def: '0.02' }
+  const MOD_CATS = [
+    { id: 'all',        it: 'Tutti',         en: 'All' },
+    { id: 'politics',   it: 'Politica',      en: 'Politics' },
+    { id: 'economy',    it: 'Economia',      en: 'Economy' },
+    { id: 'research',   it: 'Ricerca',       en: 'Research' },
+    { id: 'army',       it: 'Esercito',      en: 'Army' },
+    { id: 'air_navy',   it: 'Aria & Marina', en: 'Air & Navy' },
+    { id: 'diplomacy',  it: 'Diplomazia',    en: 'Diplomacy' },
+    { id: 'occupation', it: 'Occupazione',   en: 'Occupation' }
   ];
+
+  const MODIFIERS = [
+    // Politics
+    { k: 'political_power_gain',                cat: 'politics',   fmt: 'flat', it: 'Potere Politico giornaliero',      en: 'Daily Political Power Gain',     def: '0.15' },
+    { k: 'political_power_factor',              cat: 'politics',   fmt: 'pct',  it: 'Potere Politico',                  en: 'Political Power Factor',         def: '0.10' },
+    { k: 'stability_factor',                    cat: 'politics',   fmt: 'pct',  it: 'Stabilità',                        en: 'Stability Factor',               def: '0.05' },
+    { k: 'stability_weekly',                    cat: 'politics',   fmt: 'pct',  it: 'Stabilità settimanale',            en: 'Weekly Stability',               def: '0.005' },
+    { k: 'war_support_factor',                  cat: 'politics',   fmt: 'pct',  it: 'Supporto Bellico',                 en: 'War Support Factor',             def: '0.05' },
+    { k: 'war_support_weekly',                  cat: 'politics',   fmt: 'pct',  it: 'Supporto Bellico settimanale',     en: 'Weekly War Support',             def: '0.005' },
+    { k: 'drift_defence_factor',                cat: 'politics',   fmt: 'pct',  it: 'Difesa Derive Ideologiche',        en: 'Ideology Drift Defense',         def: '0.25' },
+    { k: 'surrender_limit',                     cat: 'politics',   fmt: 'pct',  it: 'Limite di Resa',                   en: 'Surrender Limit',                def: '0.10' },
+    // Economy
+    { k: 'consumer_goods_factor',               cat: 'economy',    fmt: 'pct',  goodIfNeg: true, it: 'Beni di Consumo',         en: 'Consumer Goods Factor',          def: '-0.05' },
+    { k: 'production_factory_max_efficiency_factor', cat: 'economy', fmt: 'pct', it: 'Efficienza Prod. Max',            en: 'Production Efficiency Cap',      def: '0.10' },
+    { k: 'production_factory_efficiency_gain_factor', cat: 'economy', fmt: 'pct', it: 'Crescita Efficienza',           en: 'Production Efficiency Growth',   def: '0.10' },
+    { k: 'industrial_capacity_factory',         cat: 'economy',    fmt: 'pct',  it: 'Output Fabbriche Militari',        en: 'Factory Output',                 def: '0.10' },
+    { k: 'industrial_capacity_dockyard',        cat: 'economy',    fmt: 'pct',  it: 'Output Cantieri Navali',           en: 'Dockyard Output',                def: '0.10' },
+    { k: 'production_speed_buildings_factor',   cat: 'economy',    fmt: 'pct',  it: 'Velocità Costruzione',             en: 'Construction Speed',             def: '0.10' },
+    { k: 'production_speed_industrial_complex_factor', cat: 'economy', fmt: 'pct', it: 'Costruzione Civili',            en: 'Civ Factory Build Speed',        def: '0.10' },
+    { k: 'production_speed_arms_factory_factor', cat: 'economy',   fmt: 'pct',  it: 'Costruzione Militari',             en: 'Mil Factory Build Speed',        def: '0.10' },
+    { k: 'production_speed_dockyard_factor',    cat: 'economy',    fmt: 'pct',  it: 'Costruzione Cantieri',             en: 'Dockyard Build Speed',           def: '0.10' },
+    { k: 'production_speed_infrastructure_factor', cat: 'economy', fmt: 'pct',  it: 'Costruzione Infrastrutture',       en: 'Infrastructure Build Speed',     def: '0.15' },
+    { k: 'local_resources_factor',              cat: 'economy',    fmt: 'pct',  it: 'Risorse Locali',                   en: 'Resource Gain Efficiency',       def: '0.10' },
+    { k: 'fuel_gain_factor',                    cat: 'economy',    fmt: 'pct',  it: 'Guadagno Carburante',              en: 'Fuel Gain',                      def: '0.10' },
+    { k: 'global_building_slots_factor',        cat: 'economy',    fmt: 'pct',  it: 'Slot Costruzione Globali',         en: 'Max Factories in State',         def: '0.10' },
+    // Research
+    { k: 'research_speed_factor',               cat: 'research',   fmt: 'pct',  it: 'Velocità Ricerca',                 en: 'Research Speed',                 def: '0.05' },
+    { k: 'land_doctrine_cost_factor',           cat: 'research',   fmt: 'pct',  goodIfNeg: true, it: 'Costo Dottrina Terra',    en: 'Land Doctrine Cost',             def: '-0.10' },
+    { k: 'naval_doctrine_cost_factor',          cat: 'research',   fmt: 'pct',  goodIfNeg: true, it: 'Costo Dottrina Mare',     en: 'Naval Doctrine Cost',            def: '-0.10' },
+    { k: 'air_doctrine_cost_factor',            cat: 'research',   fmt: 'pct',  goodIfNeg: true, it: 'Costo Dottrina Aria',     en: 'Air Doctrine Cost',              def: '-0.10' },
+    // Army
+    { k: 'conscription',                        cat: 'army',       fmt: 'pct',  it: 'Popolazione Reclutabile',          en: 'Recruitable Population',         def: '0.01' },
+    { k: 'conscription_factor',                 cat: 'army',       fmt: 'pct',  it: 'Fattore Reclutamento',             en: 'Recruitable Pop Factor',         def: '0.10' },
+    { k: 'army_org_factor',                     cat: 'army',       fmt: 'pct',  it: 'Organizzazione Esercito',          en: 'Army Organization',              def: '0.05' },
+    { k: 'army_morale_factor',                  cat: 'army',       fmt: 'pct',  it: 'Recupero Esercito',                en: 'Division Recovery Rate',         def: '0.10' },
+    { k: 'army_attack_factor',                  cat: 'army',       fmt: 'pct',  it: 'Attacco Divisioni',                en: 'Division Attack',                def: '0.05' },
+    { k: 'army_defence_factor',                 cat: 'army',       fmt: 'pct',  it: 'Difesa Divisioni',                 en: 'Division Defense',               def: '0.05' },
+    { k: 'army_core_attack_factor',             cat: 'army',       fmt: 'pct',  it: 'Attacco su Core',                  en: 'Core Territory Attack',          def: '0.10' },
+    { k: 'army_core_defence_factor',            cat: 'army',       fmt: 'pct',  it: 'Difesa su Core',                   en: 'Core Territory Defense',         def: '0.10' },
+    { k: 'army_speed_factor',                   cat: 'army',       fmt: 'pct',  it: 'Velocità Divisioni',               en: 'Division Speed',                 def: '0.05' },
+    { k: 'breakthrough_factor',                 cat: 'army',       fmt: 'pct',  it: 'Sfondamento (Breakthrough)',       en: 'Breakthrough',                   def: '0.05' },
+    { k: 'planning_speed',                      cat: 'army',       fmt: 'pct',  it: 'Velocità Pianificazione',          en: 'Planning Speed',                 def: '0.15' },
+    { k: 'max_planning',                        cat: 'army',       fmt: 'pct',  it: 'Pianificazione Max',               en: 'Max Planning',                   def: '0.10' },
+    { k: 'max_dig_in',                          cat: 'army',       fmt: 'flat', it: 'Trinceramento Max',                en: 'Max Entrenchment',               def: '2' },
+    { k: 'supply_consumption_factor',           cat: 'army',       fmt: 'pct',  goodIfNeg: true, it: 'Consumo Rifornimenti',    en: 'Supply Consumption',             def: '-0.10' },
+    { k: 'training_time_factor',                cat: 'army',       fmt: 'pct',  goodIfNeg: true, it: 'Tempo Addestramento',     en: 'Training Time',                  def: '-0.10' },
+    { k: 'attrition',                           cat: 'army',       fmt: 'pct',  goodIfNeg: true, it: 'Logoramento (Attrition)', en: 'Attrition',                      def: '-0.10' },
+    { k: 'experience_gain_army_factor',         cat: 'army',       fmt: 'pct',  it: 'Guadagno XP Esercito',             en: 'Army XP Gain',                   def: '0.15' },
+    { k: 'command_power_gain',                  cat: 'army',       fmt: 'flat', it: 'Command Power giornaliero',        en: 'Daily Command Power Gain',       def: '0.25' },
+    // Air & Navy
+    { k: 'air_attack_factor',                   cat: 'air_navy',   fmt: 'pct',  it: 'Attacco Aereo',                    en: 'Air Attack',                     def: '0.05' },
+    { k: 'air_defence_factor',                  cat: 'air_navy',   fmt: 'pct',  it: 'Difesa Aerea',                     en: 'Air Defense',                    def: '0.05' },
+    { k: 'air_ace_generation_chance_factor',    cat: 'air_navy',   fmt: 'pct',  it: 'Probabilità Assi Aerei',           en: 'Ace Generation Chance',          def: '0.15' },
+    { k: 'experience_gain_air_factor',          cat: 'air_navy',   fmt: 'pct',  it: 'Guadagno XP Aviazione',            en: 'Air XP Gain',                    def: '0.15' },
+    { k: 'naval_damage_factor',                 cat: 'air_navy',   fmt: 'pct',  it: 'Danno Navale',                     en: 'Naval Damage',                   def: '0.05' },
+    { k: 'naval_defense_factor',                cat: 'air_navy',   fmt: 'pct',  it: 'Difesa Navale',                    en: 'Naval Defense',                  def: '0.05' },
+    { k: 'convoy_escort_efficiency',            cat: 'air_navy',   fmt: 'pct',  it: 'Efficienza Scorta Convogli',       en: 'Convoy Escort Efficiency',       def: '0.15' },
+    { k: 'experience_gain_navy_factor',         cat: 'air_navy',   fmt: 'pct',  it: 'Guadagno XP Marina',               en: 'Navy XP Gain',                   def: '0.15' },
+    // Diplomacy
+    { k: 'justify_war_goal_time',               cat: 'diplomacy',  fmt: 'pct',  goodIfNeg: true, it: 'Tempo Giustificazione Guerra', en: 'Justify War Goal Time',     def: '-0.25' },
+    { k: 'guarantee_cost',                      cat: 'diplomacy',  fmt: 'pct',  goodIfNeg: true, it: 'Costo Garanzia',               en: 'Guarantee Cost',            def: '-0.25' },
+    { k: 'send_volunteer_size',                 cat: 'diplomacy',  fmt: 'flat', it: 'Max Divisioni Volontarie',         en: 'Volunteer Divisions',            def: '2' },
+    { k: 'trade_opinion_factor',                cat: 'diplomacy',  fmt: 'pct',  it: 'Opinione Commerciale',             en: 'Trade Deal Opinion',             def: '0.25' },
+    { k: 'opinion_gain_monthly_factor',         cat: 'diplomacy',  fmt: 'pct',  it: 'Miglioramento Relazioni',          en: 'Improve Relations Speed',        def: '0.20' },
+    { k: 'generate_wargoal_tension',            cat: 'diplomacy',  fmt: 'pct',  goodIfNeg: true, it: 'Tensione per Wargoal',         en: 'Wargoal Tension Limit',     def: '-0.15' },
+    // Occupation
+    { k: 'resistance_growth',                   cat: 'occupation', fmt: 'pct',  goodIfNeg: true, it: 'Crescita Resistenza',          en: 'Resistance Growth',         def: '-0.10' },
+    { k: 'compliance_gain',                     cat: 'occupation', fmt: 'pct',  it: 'Crescita Compliance',              en: 'Compliance Growth',              def: '0.02' },
+    { k: 'required_garrison_factor',            cat: 'occupation', fmt: 'pct',  goodIfNeg: true, it: 'Guarnigione Richiesta',        en: 'Required Garrisons',        def: '-0.15' },
+    { k: 'non_core_manpower',                   cat: 'occupation', fmt: 'pct',  it: 'Manpower da Non-Core',             en: 'Non-Core Manpower',              def: '0.02' }
+  ];
+
+  let _modCat = 'all';
+  let _modQ = '';
+
+  function formatModDisplay(m, isEn) {
+    const def = MODIFIERS.find(x => x.k === m.k);
+    const num = parseFloat(m.v);
+    const label = def ? (isEn ? def.en : def.it) : m.k;
+    if (isNaN(num)) return { text: `${label}: ${m.v}`, good: true };
+    const isGood = def && def.goodIfNeg ? (num <= 0) : (num >= 0);
+    const sign = num > 0 ? '+' : '';
+    const valStr = (def && def.fmt === 'pct') ? `${sign}${(num * 100).toFixed(1)}%` : `${sign}${m.v}`;
+    return { text: `${label}: ${valStr}`, good: isGood };
+  }
 
   const RULES = [
     'can_create_factions',
@@ -167,7 +225,7 @@
                   <div style="font-family:var(--font-display);font-size:1.05rem;color:#f3deb0;font-weight:700">${PFS.escapeHtml(sel.name || sel.id)}</div>
                   <div style="font-size:0.78rem;color:#c9d4e8;margin:4px 0 8px;line-height:1.45">${sel.desc ? PFS.formatHoi4Text(sel.desc) : `<span style="color:var(--text-dim)">${isEn ? '(No description yet)' : '(Nessuna descrizione)'}</span>`}</div>
                   <div style="display:flex;flex-wrap:wrap;gap:5px">
-                    ${modRows.map(m => `<span class="pill" style="font-size:0.7rem;background:rgba(255,255,255,0.05);border:1px solid ${String(m.v).startsWith('-')?'#e86666':'#4cd090'};color:${String(m.v).startsWith('-')?'#ff9c9c':'#6ee7a8'}">${PFS.escapeHtml(m.k)}: ${PFS.escapeHtml(m.v)}</span>`).join('') || `<span style="font-size:0.72rem;color:var(--text-dim)">${isEn ? 'No modifiers added yet.' : 'Nessun modificatore aggiunto.'}</span>`}
+                    ${modRows.map(m => { const fm = formatModDisplay(m, isEn); return `<span class="pill" style="font-size:0.72rem;background:rgba(255,255,255,0.05);border:1px solid ${fm.good?'#4cd090':'#e86666'};color:${fm.good?'#6ee7a8':'#ff9c9c'}">${PFS.escapeHtml(fm.text)}</span>`; }).join('') || `<span style="font-size:0.72rem;color:var(--text-dim)">${isEn ? 'No modifiers added yet.' : 'Nessun modificatore aggiunto.'}</span>`}
                   </div>
                 </div>
               </div>
@@ -206,26 +264,32 @@
                   <textarea id="spv-desc" rows="3">${PFS.escapeHtml(sel.desc || '')}</textarea>
                 </div>
               ` : _tab === 'mods' ? `
+                <div style="background:rgba(212,175,99,0.08);border:1px solid rgba(212,175,99,0.3);border-radius:8px;padding:7px 10px;margin-bottom:10px;font-size:0.74rem;color:var(--text-muted)">
+                  ${isEn ? 'Tip: Values like <strong>0.10</strong> mean <strong>+10.0%</strong>. For costs like <em>Consumer Goods</em> or <em>Attrition</em>, negative values (e.g. <strong>-0.05</strong>) are <strong>positive</strong> (green in-game)!' : 'Suggerimento: valori come <strong>0.10</strong> significano <strong>+10.0%</strong>. Per costi come <em>Beni di Consumo</em> o <em>Logoramento</em>, i valori negativi (es. <strong>-0.05</strong>) sono <strong>positivi</strong> (verdi in gioco)!'}
+                </div>
+                <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px">
+                  ${MOD_CATS.map(c => `<button class="subtab ${_modCat===c.id?'active':''}" data-mc="${c.id}" style="padding:3px 9px;font-size:0.72rem">${isEn ? c.en : c.it}</button>`).join('')}
+                </div>
                 <div class="field">
-                  <label>${isEn ? 'Add HOI4 Modifier (zero code)' : 'Aggiungi Modificatore HOI4 (zero codice)'}</label>
+                  <label>${isEn ? 'Add HOI4 Modifier (60+ categorized, zero code)' : 'Aggiungi Modificatore HOI4 (60+ per categoria, zero codice)'}</label>
                   <div style="display:flex;gap:6px;flex-wrap:wrap">
+                    <input id="spv-mod-q" type="text" value="${PFS.escapeHtml(_modQ)}" placeholder="${isEn ? 'Search...' : 'Filtra...'}" style="width:130px">
                     <select id="spv-mod-k" style="flex:2;min-width:200px">
-                      ${MODIFIERS.map(m => `<option value="${m.k}" data-def="${m.def}">${PFS.escapeHtml(isEn ? m.en : m.it)} (${m.k})</option>`).join('')}
+                      ${MODIFIERS.filter(m => (_modCat === 'all' || m.cat === _modCat) && (!_modQ || m.it.toLowerCase().includes(_modQ.toLowerCase()) || m.en.toLowerCase().includes(_modQ.toLowerCase()) || m.k.toLowerCase().includes(_modQ.toLowerCase()))).map(m => `<option value="${m.k}" data-def="${m.def}">${PFS.escapeHtml(isEn ? m.en : m.it)} (${m.k})</option>`).join('')}
                     </select>
-                    <input id="spv-mod-v" type="text" value="0.15" style="width:100px">
+                    <input id="spv-mod-v" type="text" value="0.10" style="width:90px">
                     <button class="btn btn-accent btn-sm" id="spv-mod-add">${ic('plus', 13)} ${isEn ? 'Add' : 'Aggiungi'}</button>
                   </div>
                 </div>
                 <div style="display:flex;flex-direction:column;gap:5px;margin:10px 0">
-                  ${modRows.map((m, mi) => `
+                  ${modRows.map((m, mi) => { const fm = formatModDisplay(m, isEn); return `
                     <div style="display:flex;align-items:center;gap:8px;padding:6px 9px;border-radius:6px;background:var(--bg-0);border:1px solid var(--border)">
-                      <code style="flex:1;font-size:0.78rem;color:var(--accent-2)">${PFS.escapeHtml(m.k)}</code>
-                      <strong style="color:${String(m.v).startsWith('-')?'#ff9c9c':'#6ee7a8'};font-size:0.82rem">${PFS.escapeHtml(m.v)}</strong>
+                      <span style="flex:1;font-size:0.8rem"><strong>${PFS.escapeHtml(fm.text)}</strong> <code style="font-size:0.68rem;color:var(--text-dim)">${PFS.escapeHtml(m.k)}</code></span>
+                      <span class="pill" style="font-size:0.7rem;border-color:${fm.good?'#4cd090':'#e86666'};color:${fm.good?'#6ee7a8':'#ff9c9c'}">${PFS.escapeHtml(m.v)}</span>
                       <button class="icon-btn spv-mod-rm" data-mi="${mi}" style="width:24px;height:24px">${ic('close', 12)}</button>
-                    </div>
-                  `).join('') || `<p style="color:var(--text-dim);font-size:0.8rem">${isEn ? 'No modifiers yet.' : 'Nessun modificatore ancora.'}</p>`}
+                    </div>`; }).join('') || `<p style="color:var(--text-dim);font-size:0.8rem">${isEn ? 'No modifiers yet.' : 'Nessun modificatore ancora.'}</p>`}
                 </div>
-                <div class="field"><label>${isEn ? 'Raw modifier = { ... }' : 'Blocco grezzo modifier = { ... }'}</label><textarea id="spv-mods-raw" rows="4">${PFS.escapeHtml(sel.modifiers || '')}</textarea></div>
+                <div class="field"><label>${isEn ? 'Editable Raw modifier = { ... }' : 'Blocco modificabile modifier = { ... }'}</label><textarea id="spv-mods-raw" rows="4">${PFS.escapeHtml(sel.modifiers || '')}</textarea></div>
               ` : _tab === 'adv' ? `
                 <div class="field">
                   <label>${isEn ? 'Quick Country Rule' : 'Regola Nazione rapida (rule)'}</label>
@@ -262,6 +326,9 @@
 
     root.querySelectorAll('[data-si]').forEach(b => b.onclick = () => { _selIdx = parseInt(b.dataset.si, 10) || 0; window.renderSpiritsView(root); });
     root.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { _tab = b.dataset.st; window.renderSpiritsView(root); });
+    root.querySelectorAll('[data-mc]').forEach(b => b.onclick = () => { _modCat = b.dataset.mc; window.renderSpiritsView(root); });
+    const mqEl = document.getElementById('spv-mod-q');
+    if (mqEl) mqEl.oninput = () => { _modQ = mqEl.value; window.renderSpiritsView(root); const f = document.getElementById('spv-mod-q'); if (f) f.focus(); };
     const qEl = document.getElementById('spv-q');
     if (qEl) qEl.oninput = () => { _q = qEl.value; window.renderSpiritsView(root); const f = document.getElementById('spv-q'); if (f) f.focus(); };
 

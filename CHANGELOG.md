@@ -1,5 +1,14 @@
 # Changelog — Pax Ferrea Studio
 
+## v6.7.0 — 2026-12-31 (60+ Categorized Spirit Modifiers & Authentic In-Game HOI4 Preview)
+### 🇮🇹 Novità principali (Italiano)
+- **Catalogo Modificatori Spiriti Nazionali ampliato (60+ modificatori in 8 categorie):** Politica, Economia, Ricerca, Esercito, Aria & Marina, Diplomazia e Occupazione, con filtro rapido di ricerca e guida chiara sui valori percentuali.
+- **Anteprima HOI4 realistica:** i modificatori vengono ora mostrati in linguaggio naturale (es. `Stabilità: +10.0%`, `Beni di Consumo: -5.0%`) con **colorazione autentica** (verde quando positivo per il giocatore, anche per costi negativi come *Beni di Consumo*, *Logoramento* o *Tempo Addestramento*).
+
+### 🇬🇧 What's New (English UK)
+- **Expanded National Spirits Modifier Catalog (60+ modifiers in 8 categories):** Politics, Economy, Research, Army, Air & Navy, Diplomacy, and Occupation, with live search filtering and plain-language percentage guidance.
+- **Authentic HOI4 in-game preview:** modifiers now render as human-readable effects (e.g. `Stability Factor: +10.0%`, `Consumer Goods Factor: -5.0%`) with **true HOI4 colour semantics** (green when beneficial, including negative cost modifiers like *Consumer Goods*, *Attrition*, and *Training Time*).
+
 ## v6.6.0 — 2026-12-31 (Dedicated National Spirits Studio)
 ### 🇮🇹 Novità principali (Italiano)
 - **Nuova sezione dedicata «Spiriti Nazionali» (`web/js/spirits_studio.js`):** una vera e propria schermata indipendente per la singola nazione dove puoi creare, duplicare, eliminare, localizzare (`nome` e `descrizione` con colori/icone HOI4), assegnare **icone GFX reali** tramite il picker, impostare `removal_cost` e flag `activeAtStart` (`add_ideas`), aggiungere **35+ modificatori visuali** senza codice, regole nazione (`rule`), trigger (`allowed`, `available`, `cancel`), effetti `on_add` / `on_remove` collegati al Catalogo Effetti 50+ e anteprima live in stile HOI4 + codice `common/ideas/` e `.yml`.
