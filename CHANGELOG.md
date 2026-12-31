@@ -1,5 +1,12 @@
 # Changelog — Pax Ferrea Studio
 
+## v6.6.0 — 2026-12-31 (Dedicated National Spirits Studio)
+### 🇮🇹 Novità principali (Italiano)
+- **Nuova sezione dedicata «Spiriti Nazionali» (`web/js/spirits_studio.js`):** una vera e propria schermata indipendente per la singola nazione dove puoi creare, duplicare, eliminare, localizzare (`nome` e `descrizione` con colori/icone HOI4), assegnare **icone GFX reali** tramite il picker, impostare `removal_cost` e flag `activeAtStart` (`add_ideas`), aggiungere **35+ modificatori visuali** senza codice, regole nazione (`rule`), trigger (`allowed`, `available`, `cancel`), effetti `on_add` / `on_remove` collegati al Catalogo Effetti 50+ e anteprima live in stile HOI4 + codice `common/ideas/` e `.yml`.
+
+### 🇬🇧 What's New (English UK)
+- **New Dedicated «National Spirits» Studio (`web/js/spirits_studio.js`):** a standalone section for the active nation to create, duplicate, delete, localize (`name` & `desc` with HOI4 colour/icon toolbar), assign **real GFX icons**, set `removal_cost` and `activeAtStart` (`add_ideas`), add **35+ visual modifiers** with zero code, country rules (`rule`), triggers (`allowed`, `available`, `cancel`), `on_add` / `on_remove` effects wired to the 50+ Effect Composer, and live HOI4 preview + `common/ideas/` & `.yml` code preview.
+
 ## v6.5.1 — 2026-12-31 (Universal Automatic Undo / Redo Engine Fix)
 ### 🇮🇹 Novità principali (Italiano)
 - **Fix definitivo Undo / Redo (`Indietro` / `Avanti` / `Ctrl+Z` / `Ctrl+Y`):** ogni singolo salvataggio (`PFS.save()`) in **Focus Studio, Nazione, Leader, Partiti, Eventi, Decisioni, Note AI e Localizzazione** ora registra automaticamente lo stato nello storico (fino a 60 passi), senza mai lasciare vuoti gli stack di annullamento/ripristino.

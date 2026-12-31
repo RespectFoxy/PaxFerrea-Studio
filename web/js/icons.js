@@ -117,6 +117,7 @@
     hub:      { svg: 'hub',      hoi4: 'GFX_goal_generic_national_unity',         domain: true },
     modpack:  { svg: 'modpack',  hoi4: 'GFX_goal_generic_production',             domain: true },
     nation:   { svg: 'nation',   hoi4: 'GFX_pol_power',                           domain: true },
+    spirits:  { svg: 'sparkles', hoi4: 'GFX_goal_generic_national_unity',         domain: true },
     focus:    { svg: 'focus',    hoi4: 'GFX_goal_generic_construct_civ_factory',  domain: true },
     events:   { svg: 'events',   hoi4: 'GFX_goal_generic_propaganda',             domain: true },
     loc:      { svg: 'loc',      hoi4: 'GFX_goal_generic_intelligence_exchange',  domain: true },

@@ -29,7 +29,7 @@
 
   function getActiveSectionKey() {
     const v = PFS.currentView || 'hub';
-    const nationScoped = ['focus', 'nation', 'events', 'loc'];
+    const nationScoped = ['focus', 'nation', 'spirits', 'events', 'loc'];
     if (nationScoped.indexOf(v) >= 0) {
       const tag = (PFS.project && PFS.project.tag && PFS.project.tag !== '---') ? PFS.project.tag.toUpperCase() : '';
       return tag ? `${v}:${tag}` : '';

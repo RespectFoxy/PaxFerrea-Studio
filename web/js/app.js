@@ -4,6 +4,7 @@
     hub: 'Mod Hub',
     modpack: 'Mod, Launcher & Controllo Errori',
     nation: 'Profilo, Politica & Spiriti',
+    spirits: 'Spiriti Nazionali',
     focus: 'Albero dei Focus',
     events: 'Eventi & Decisioni',
     loc: 'Localizzazione (.yml)',
@@ -17,6 +18,7 @@
 
   const SECTION_META = {
     nation:   { label: 'Nazione',        prefixes: ['history/countries/', 'common/characters/', 'common/ideas/', 'common/countries/', 'common/country_tags/', 'localisation/'] },
+    spirits:  { label: 'Spiriti',        prefixes: ['common/ideas/', 'history/countries/', 'localisation/'] },
     focus:    { label: 'Focus Tree',     prefixes: ['common/national_focus/', 'localisation/'] },
     events:   { label: 'Eventi/Dec.',    prefixes: ['events/', 'common/decisions/'] },
     loc:      { label: 'Localizzazione', prefixes: ['localisation/'] },
@@ -171,6 +173,7 @@
     if (view === 'hub') renderHub(target);
     else if (view === 'modpack') window.renderModPackView(target);
     else if (view === 'nation') window.renderNationView(target);
+    else if (view === 'spirits') window.renderSpiritsView(target);
     else if (view === 'focus') window.renderFocusView(target);
     else if (view === 'events') window.renderEventsView(target);
     else if (view === 'loc') window.renderLocView(target);
