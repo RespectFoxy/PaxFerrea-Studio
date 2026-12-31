@@ -29,7 +29,7 @@ namespace PaxFerreaStudio
         private Dictionary<string, Dictionary<string, object>> _spriteIndex = null;
         private Dictionary<string, string> _locCache = null;
 
-        public string AppVersion = "2.0.0";
+        public string AppVersion = "3.0.0";
         public string Repo = "RespectFoxy/PaxFerrea-Studio";
         public string ModPath = "";
         public string VanillaPath = "";
@@ -435,6 +435,19 @@ namespace PaxFerreaStudio
             if (path == "/api/mod/scan")
             {
                 WriteJson(resp, ScanModHealth(), 200);
+                return;
+            }
+
+            if (path == "/api/mod/nations")
+            {
+                WriteJson(resp, ListModNations(), 200);
+                return;
+            }
+
+            if (path == "/api/mod/nation-detail")
+            {
+                string tag = (req.QueryString["tag"] ?? "").Trim().ToUpperInvariant();
+                WriteJson(resp, LoadNationDetail(tag), 200);
                 return;
             }
 
@@ -922,9 +935,202 @@ namespace PaxFerreaStudio
         private Dictionary<string, object> ListGuiFiles()
         {
             List<Dictionary<string, object>> items = new List<Dictionary<string, object>>();
-            AddFilesFrom(items, !string.IsNullOrEmpty(ModPath) ? Path.Combine(ModPath, "interface") : "", "*.gui", "mod");
-            AddFilesFrom(items, !string.IsNullOrEmpty(VanillaPath) ? Path.Combine(VanillaPath, "interface") : "", "*.gui", "vanilla");
+            AddGuiFilesFrom(items, !string.IsNullOrEmpty(ModPath) ? Path.Combine(ModPath, "interface") : "", "mod");
+            AddGuiFilesFrom(items, !string.IsNullOrEmpty(VanillaPath) ? Path.Combine(VanillaPath, "interface") : "", "vanilla");
             return new Dictionary<string, object> { { "ok", true }, { "files", items } };
+        }
+
+        private static void ClassifyGui(string fileName, out string category, out string desc)
+        {
+            string f = (fileName ?? "").ToLowerInvariant();
+            if (f.Contains("politic") || f.Contains("government") || f.Contains("ideolog") || f.Contains("cabinet") || f.Contains("faction") || f.Contains("diet") || f.Contains("parliament"))
+            { category = "Politica"; desc = "Pannello politica, governo, partiti, leader e spiriti nazionali."; }
+            else if (f.Contains("topbar") || f.Contains("hud") || f.Contains("alert") || f.Contains("minimap") || f.Contains("speed"))
+            { category = "Topbar & HUD"; desc = "Barra superiore, orologio, risorse, alert e HUD di gioco."; }
+            else if (f.Contains("decision"))
+            { category = "Decisioni"; desc = "Categorie, schede e pulsanti delle decisioni nazionali."; }
+            else if (f.Contains("nationalfocus") || f.Contains("focus"))
+            { category = "Focus Tree"; desc = "Finestra, card e layout dell'albero dei focus nazionali."; }
+            else if (f.Contains("tech") || f.Contains("research") || f.Contains("doctrine") || f.Contains("mio"))
+            { category = "Ricerca & Tech"; desc = "Alberi tecnologici, slot di ricerca, dottrine e MIO."; }
+            else if (f.Contains("event") || f.Contains("popup") || f.Contains("news"))
+            { category = "Eventi"; desc = "Finestre eventi nazionali, giornali e popup di scelta."; }
+            else if (f.Contains("frontend") || f.Contains("mainmenu") || f.Contains("load_screen") || f.Contains("lobby") || f.Contains("select"))
+            { category = "Menu Principale"; desc = "Schermata iniziale, selezione nazione e caricamento."; }
+            else if (f.Contains("diploma") || f.Contains("war") || f.Contains("peace") || f.Contains("intel") || f.Contains("spy") || f.Contains("agency"))
+            { category = "Diplomazia & Guerra"; desc = "Diplomazia, guerre, conferenze di pace e spionaggio."; }
+            else
+            { category = "Altro"; desc = "Finestra o componente dell'interfaccia di gioco."; }
+        }
+
+        private static void AddGuiFilesFrom(List<Dictionary<string, object>> items, string dir, string source)
+        {
+            if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir)) return;
+            string[] files = Directory.GetFiles(dir, "*.gui", SearchOption.AllDirectories);
+            Array.Sort(files);
+            for (int i = 0; i < files.Length && items.Count < 400; i++)
+            {
+                string fn = Path.GetFileName(files[i]);
+                string cat, desc;
+                ClassifyGui(fn, out cat, out desc);
+                items.Add(new Dictionary<string, object>
+                {
+                    { "name", fn },
+                    { "path", files[i] },
+                    { "source", source },
+                    { "category", cat },
+                    { "desc", desc }
+                });
+            }
+        }
+
+        private Dictionary<string, object> ListModNations()
+        {
+            List<Dictionary<string, object>> list = new List<Dictionary<string, object>>();
+            HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            string[] roots = new string[] { ModPath, VanillaPath };
+            string[] tags = new string[] { "mod", "vanilla" };
+            for (int r = 0; r < roots.Length; r++)
+            {
+                if (string.IsNullOrEmpty(roots[r])) continue;
+                string hc = Path.Combine(roots[r], "history", "countries");
+                if (!Directory.Exists(hc)) continue;
+                string[] files;
+                try { files = Directory.GetFiles(hc, "*.txt"); } catch { continue; }
+                Array.Sort(files);
+                for (int i = 0; i < files.Length && list.Count < 350; i++)
+                {
+                    string fn = Path.GetFileNameWithoutExtension(files[i]);
+                    string tag = fn.Length >= 3 ? fn.Substring(0, 3).ToUpperInvariant() : fn.ToUpperInvariant();
+                    if (seen.Contains(tag)) continue;
+                    seen.Add(tag);
+                    string name = fn;
+                    int dash = fn.IndexOf('-');
+                    if (dash >= 0 && dash + 1 < fn.Length) name = fn.Substring(dash + 1).Trim();
+                    string flagRel = "gfx/flags/" + tag + ".tga";
+                    string flagUrl = "";
+                    string fp = ResolveAssetPath("", flagRel);
+                    if (!string.IsNullOrEmpty(fp)) flagUrl = "/api/gfx/image?rel=" + Uri.EscapeDataString(flagRel);
+                    list.Add(new Dictionary<string, object>
+                    {
+                        { "tag", tag },
+                        { "name", name },
+                        { "source", tags[r] },
+                        { "path", files[i] },
+                        { "flag_url", flagUrl }
+                    });
+                }
+            }
+            return new Dictionary<string, object> { { "ok", true }, { "nations", list } };
+        }
+
+        private Dictionary<string, object> LoadNationDetail(string tag)
+        {
+            if (string.IsNullOrEmpty(tag))
+                return new Dictionary<string, object> { { "ok", false }, { "error", "Missing tag" } };
+
+            string[] roots = new string[] { ModPath, VanillaPath };
+            string matchFile = null;
+            string name = tag;
+            for (int r = 0; r < roots.Length && matchFile == null; r++)
+            {
+                if (string.IsNullOrEmpty(roots[r])) continue;
+                string hc = Path.Combine(roots[r], "history", "countries");
+                if (!Directory.Exists(hc)) continue;
+                string[] files = Directory.GetFiles(hc, tag + "*.txt");
+                if (files.Length > 0)
+                {
+                    matchFile = files[0];
+                    string fn = Path.GetFileNameWithoutExtension(matchFile);
+                    int dash = fn.IndexOf('-');
+                    if (dash >= 0 && dash + 1 < fn.Length) name = fn.Substring(dash + 1).Trim();
+                }
+            }
+
+            int capital = 1;
+            string ruling = "neutrality";
+            Dictionary<string, int> pops = new Dictionary<string, int>();
+            List<string> ideas = new List<string>();
+            if (matchFile != null)
+            {
+                try
+                {
+                    PdxNode root = PdxParser.Parse(File.ReadAllText(matchFile, Encoding.UTF8));
+                    capital = root.GetInt("capital", 1);
+                    PdxNode pol = root.GetChild("set_politics");
+                    if (pol != null) ruling = pol.GetString("ruling_party", "neutrality");
+                    PdxNode sp = root.GetChild("set_popularities");
+                    if (sp != null && sp.Children != null)
+                    {
+                        for (int i = 0; i < sp.Children.Count; i++)
+                        {
+                            PdxNode ch = sp.Children[i];
+                            if (!ch.IsBlock && !string.IsNullOrEmpty(ch.Key))
+                            {
+                                int v = 0;
+                                int.TryParse(ch.Value, out v);
+                                pops[ch.Key] = v;
+                            }
+                        }
+                    }
+                    List<PdxNode> ideaBlocks = root.GetChildren("add_ideas");
+                    for (int i = 0; i < ideaBlocks.Count; i++)
+                    {
+                        if (ideaBlocks[i].Children == null) continue;
+                        for (int j = 0; j < ideaBlocks[i].Children.Count; j++)
+                        {
+                            string idv = ideaBlocks[i].Children[j].Value;
+                            if (!string.IsNullOrEmpty(idv)) ideas.Add(idv);
+                        }
+                    }
+                }
+                catch { }
+            }
+
+            // Find matching focus tree
+            string treeId = tag.ToLowerInvariant() + "_focus";
+            List<Dictionary<string, object>> focuses = new List<Dictionary<string, object>>();
+            for (int r = 0; r < roots.Length && focuses.Count == 0; r++)
+            {
+                if (string.IsNullOrEmpty(roots[r])) continue;
+                string nf = Path.Combine(roots[r], "common", "national_focus");
+                if (!Directory.Exists(nf)) continue;
+                string[] files;
+                try { files = Directory.GetFiles(nf, "*.txt"); } catch { continue; }
+                for (int i = 0; i < files.Length && focuses.Count == 0; i++)
+                {
+                    try
+                    {
+                        string txt = File.ReadAllText(files[i], Encoding.UTF8);
+                        if (!txt.Contains("tag = " + tag) && !txt.Contains("tag=" + tag)) continue;
+                        List<Dictionary<string, object>> trees = PdxParser.ParseFocusTrees(txt, files[i]);
+                        if (trees.Count > 0)
+                        {
+                            treeId = Convert.ToString(trees[0]["id"]);
+                            focuses = trees[0]["focuses"] as List<Dictionary<string, object>>;
+                            if (focuses == null) focuses = new List<Dictionary<string, object>>();
+                        }
+                    }
+                    catch { }
+                }
+            }
+
+            string flagRel = "gfx/flags/" + tag + ".tga";
+            string flagUrl = !string.IsNullOrEmpty(ResolveAssetPath("", flagRel)) ? "/api/gfx/image?rel=" + Uri.EscapeDataString(flagRel) : "";
+
+            return new Dictionary<string, object>
+            {
+                { "ok", true },
+                { "tag", tag },
+                { "name", name },
+                { "capital", capital },
+                { "ruling_party", ruling },
+                { "popularities", pops },
+                { "ideas", ideas },
+                { "flag_url", flagUrl },
+                { "focus_tree_id", treeId },
+                { "focuses", focuses }
+            };
         }
 
         private static void AddFilesFrom(List<Dictionary<string, object>> items, string dir, string pattern, string source)

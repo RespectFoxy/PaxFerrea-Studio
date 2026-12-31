@@ -2,12 +2,13 @@
 (function () {
   const VIEW_TITLES = {
     hub: 'Mod Hub',
-    focus: 'Focus Studio',
-    gfx: 'GFX & GUI Studio',
-    nation: 'Nazione & Parlamento',
+    nation: 'Profilo, Politica & Spiriti',
+    focus: 'Albero dei Focus',
     events: 'Eventi & Decisioni',
-    loc: 'Localizzazione',
-    settings: 'Temi & Accessibilità',
+    loc: 'Localizzazione (.yml)',
+    gui: 'Schermate GUI (.gui)',
+    gfx: 'Icon Composer & Sprite',
+    settings: 'Temi & Aspetto',
     updates: 'Aggiornamenti & Crediti'
   };
 
@@ -18,14 +19,77 @@
     const vp = document.getElementById('viewport');
     vp.innerHTML = '';
     if (view === 'hub') renderHub(vp);
-    else if (view === 'focus') window.renderFocusView(vp);
-    else if (view === 'gfx') window.renderGfxView(vp);
     else if (view === 'nation') window.renderNationView(vp);
+    else if (view === 'focus') window.renderFocusView(vp);
     else if (view === 'events') window.renderEventsView(vp);
     else if (view === 'loc') window.renderLocView(vp);
+    else if (view === 'gui') window.renderGuiView(vp);
+    else if (view === 'gfx') window.renderGfxView(vp);
     else if (view === 'settings') window.renderSettingsView(vp);
     else if (view === 'updates') window.renderUpdatesView(vp);
   }
+
+  window.openNationPicker = async function () {
+    const modal = document.createElement('div');
+    modal.className = 'modal-backdrop';
+    modal.innerHTML = `
+      <div class="modal-card" style="width:min(760px,94vw)">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <h3 style="margin:0;color:var(--accent-2)">Scegli Nazione da Modificare</h3>
+          <button class="icon-btn" id="np-close">✕</button>
+        </div>
+        <div style="display:flex;gap:8px;margin-bottom:10px">
+          <input id="np-q" type="text" placeholder="Cerca per TAG o nome nazione (es. DIE, ITA, GER)..." style="flex:1">
+          <button class="btn btn-accent btn-sm" id="np-new">+ Nuova Nazione</button>
+        </div>
+        <div id="np-grid" class="nation-grid">Caricamento nazioni dalla Mod / HOI4...</div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+    const close = () => modal.remove();
+    modal.querySelector('#np-close').onclick = close;
+    modal.onclick = e => { if (e.target === modal) close(); };
+
+    modal.querySelector('#np-new').onclick = () => {
+      const tag = (prompt('Inserisci TAG di 3 lettere (es. ITA):', 'NEW') || '').trim().toUpperCase().slice(0, 3);
+      if (!tag) return;
+      const name = (prompt('Nome completo della nazione:', tag) || tag).trim();
+      PFS.switchToNationBundle({ tag: tag, name: name, _forceReload: true });
+      close();
+      navigate(PFS.currentView);
+      PFS.toast(`Creata e attivata nazione [${tag}] ${name}`, 'ok');
+    };
+
+    const res = await fetch('/api/mod/nations').then(r => r.json()).catch(() => ({ ok: false, nations: [] }));
+    const all = (res && res.nations) ? res.nations : [];
+    const draw = () => {
+      const q = (modal.querySelector('#np-q').value || '').toLowerCase();
+      const list = all.filter(n => !q || n.tag.toLowerCase().includes(q) || (n.name || '').toLowerCase().includes(q));
+      const grid = modal.querySelector('#np-grid');
+      if (!list.length) { grid.innerHTML = '<p style="color:var(--text-dim);grid-column:1/-1">Nessuna nazione trovata. Imposta la cartella Mod o Vanilla nel Mod Hub, oppure clicca "+ Nuova Nazione".</p>'; return; }
+      grid.innerHTML = list.slice(0, 120).map(n => `
+        <button class="nation-tile" data-tag="${PFS.escapeHtml(n.tag)}">
+          <span class="ns-flag">${n.flag_url ? `<img src="${n.flag_url}" loading="lazy">` : PFS.escapeHtml(n.tag)}</span>
+          <div><strong>${PFS.escapeHtml(n.name)}</strong><small>${PFS.escapeHtml(n.tag)} · ${n.source}</small></div>
+        </button>
+      `).join('');
+      grid.querySelectorAll('.nation-tile').forEach(b => {
+        b.onclick = async () => {
+          PFS.toast('Caricamento nazione ' + b.dataset.tag + '...');
+          const det = await fetch('/api/mod/nation-detail?tag=' + encodeURIComponent(b.dataset.tag)).then(r => r.json());
+          if (det && det.ok) {
+            det._forceReload = true;
+            PFS.switchToNationBundle(det);
+            close();
+            navigate(PFS.currentView);
+            PFS.toast(`Caricata [${det.tag}] ${det.name} (${(det.focuses||[]).length} focus)`, 'ok');
+          }
+        };
+      });
+    };
+    modal.querySelector('#np-q').oninput = draw;
+    draw();
+  };
 
   function renderHub(root) {
     const s = PFS.backendStatus;
@@ -188,8 +252,8 @@
 
     document.querySelectorAll('.nav-item').forEach(b => b.onclick = () => navigate(b.dataset.view));
     document.getElementById('btn-collapse-sidebar').onclick = () => document.getElementById('app').classList.toggle('collapsed');
-    document.getElementById('btn-mode-simple').onclick = () => { PFS.prefs.mode = 'simple'; PFS.save(); PFS.applyPrefs(); navigate(PFS.currentView); };
-    document.getElementById('btn-mode-adv').onclick = () => { PFS.prefs.mode = 'advanced'; PFS.save(); PFS.applyPrefs(); navigate(PFS.currentView); };
+    document.getElementById('btn-active-nation').onclick = () => window.openNationPicker();
+    document.getElementById('btn-topbar-nation').onclick = () => window.openNationPicker();
     document.getElementById('btn-guide-drawer').onclick = () => window.openGuideForView(PFS.currentView);
     document.getElementById('btn-close-guide').onclick = () => document.getElementById('guide-drawer').classList.remove('open');
     document.getElementById('btn-start-tour').onclick = () => window.startTour();

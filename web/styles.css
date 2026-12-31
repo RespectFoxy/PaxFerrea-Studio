@@ -493,3 +493,65 @@ textarea { font-family: var(--font-mono); font-size: 0.82rem; resize: vertical; 
   padding: 10px 14px; margin-bottom: 12px; border-radius: var(--radius-sm);
   background: var(--accent-soft); border: 1px solid var(--accent);
 }
+
+/* === v3.0.0 Nation-First Sidebar, Nation Switcher & Categorized GUI Menu === */
+.nav-group-lbl {
+  font-size: 0.66rem; font-weight: 800; letter-spacing: 0.09em;
+  text-transform: uppercase; color: var(--text-dim);
+  padding: 4px 10px 2px;
+}
+.app-shell.collapsed .nav-group-lbl,
+.app-shell.collapsed .ns-meta { display: none; }
+.app-shell.collapsed .nation-switcher-btn { justify-content: center; padding: 6px; }
+
+.nation-switcher-btn {
+  display: flex; align-items: center; gap: 10px; width: 100%;
+  padding: 8px 10px; margin-bottom: 4px; border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: linear-gradient(135deg, var(--bg-2), var(--accent-soft));
+  color: var(--text); cursor: pointer; font: inherit; text-align: left;
+  transition: all var(--dur) var(--ease);
+}
+.nation-switcher-btn:hover { border-color: var(--accent-2); transform: translateY(-1px); }
+.ns-flag {
+  width: 34px; height: 24px; border-radius: 4px; flex-shrink: 0;
+  display: grid; place-items: center; font-size: 0.68rem; font-weight: 900;
+  background: #c29430; color: #fff; text-shadow: 0 1px 3px #000;
+  border: 1px solid rgba(255,255,255,0.35); overflow: hidden;
+}
+.ns-flag img { width: 100%; height: 100%; object-fit: cover; }
+.ns-meta { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.ns-meta strong { font-size: 0.78rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--accent-2); }
+.ns-meta small { font-size: 0.68rem; color: var(--text-muted); }
+
+.gui-menu-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px;
+}
+.gui-menu-card {
+  display: flex; flex-direction: column; gap: 6px; padding: 14px;
+  border-radius: var(--radius); border: 1px solid var(--border);
+  background: var(--bg-1); color: var(--text); cursor: pointer; text-align: left;
+  font: inherit; transition: all 160ms var(--ease);
+}
+.gui-menu-card:hover { border-color: var(--accent); background: var(--bg-2); transform: translateY(-2px); }
+.gui-menu-card strong { font-size: 0.92rem; color: var(--accent-2); }
+.gui-menu-card p { margin: 0; font-size: 0.78rem; color: var(--text-muted); line-height: 1.4; }
+
+.insp-tabs { display: flex; gap: 4px; margin-bottom: 10px; background: var(--bg-0); padding: 3px; border-radius: var(--radius-sm); border: 1px solid var(--border); }
+.insp-tab { flex: 1; border: none; background: transparent; color: var(--text-muted); padding: 6px 4px; border-radius: 6px; font: inherit; font-size: 0.76rem; font-weight: 700; cursor: pointer; }
+.insp-tab.active { background: var(--accent); color: #111; }
+
+.nation-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 8px; max-height: 360px; overflow-y: auto; padding: 4px;
+}
+.nation-tile {
+  display: flex; align-items: center; gap: 9px; padding: 8px 10px;
+  border-radius: 8px; border: 1px solid var(--border); background: var(--bg-0);
+  color: var(--text); cursor: pointer; font: inherit; text-align: left;
+}
+.nation-tile:hover { border-color: var(--accent); background: var(--accent-soft); }
+.nation-tile .ns-flag { width: 32px; height: 22px; }
+.nation-tile div { min-width: 0; flex: 1; }
+.nation-tile strong { display: block; font-size: 0.78rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nation-tile small { font-size: 0.68rem; color: var(--text-dim); }

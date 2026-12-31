@@ -233,6 +233,15 @@ namespace PaxFerreaStudio
                 string serGui = PdxParser.SerializeGuiDocument(new System.Collections.ArrayList(wins));
                 if (!serGui.Contains("containerWindowType")) throw new Exception("GUI serialize failed");
 
+                string nationsJson;
+                using (WebClient wc = new WebClient())
+                {
+                    wc.Encoding = Encoding.UTF8;
+                    nationsJson = wc.DownloadString(server.BaseUrl + "api/mod/nations");
+                }
+                if (!nationsJson.Contains("\"ok\":true"))
+                    throw new Exception("Unexpected /api/mod/nations payload: " + nationsJson);
+
                 Console.WriteLine("SMOKE_TEST_OK " + statusJson);
                 return 0;
             }

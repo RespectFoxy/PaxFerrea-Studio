@@ -66,10 +66,58 @@
     if (navBtn) navBtn.click();
   };
 
+  window.renderGuiView = async function (root) {
+    if (!guiState.docPath) {
+      root.innerHTML = `<div class="card"><h3>Menu Schermate GUI (.gui)</h3><p style="color:var(--text-muted);margin-top:-6px">Scegli la schermata di Hearts of Iron IV da ispezionare e modificare visivamente.</p><div style="display:flex;gap:8px;margin-bottom:12px"><input id="gm-q" type="text" placeholder="Cerca schermata (es. politics, topbar, decision, focus)..." style="max-width:420px"></div><div id="gm-content">Caricamento schermate...</div></div>`;
+      if (!guiState.files.length) {
+        const res = await fetch('/api/gfx/guis').then(r => r.json());
+        if (res.ok) guiState.files = res.files || [];
+      }
+      const drawMenu = () => {
+        const q = (document.getElementById('gm-q').value || '').toLowerCase();
+        const cont = document.getElementById('gm-content');
+        const filtered = guiState.files.filter(f => !q || f.name.toLowerCase().includes(q) || (f.category||'').toLowerCase().includes(q) || (f.desc||'').toLowerCase().includes(q));
+        if (!filtered.length) { cont.innerHTML = '<p style="color:var(--text-dim)">Nessuna schermata .gui trovata. Collega la cartella Mod o Vanilla nel Mod Hub.</p>'; return; }
+        const groups = {};
+        filtered.forEach(f => { const c = f.category || 'Altro'; (groups[c] = groups[c] || []).push(f); });
+        cont.innerHTML = Object.keys(groups).sort().map(cat => `
+          <h4 style="color:var(--accent-2);margin:14px 0 8px;border-bottom:1px solid var(--border);padding-bottom:4px">${PFS.escapeHtml(cat)} (${groups[cat].length})</h4>
+          <div class="gui-menu-grid">
+            ${groups[cat].slice(0, 24).map(f => `
+              <button class="gui-menu-card gm-open" data-p="${PFS.escapeHtml(f.path)}">
+                <div style="display:flex;justify-content:space-between;align-items:center">
+                  <strong>${PFS.escapeHtml(f.name)}</strong>
+                  <span class="pill pill-subtle">${f.source}</span>
+                </div>
+                <p>${PFS.escapeHtml(f.desc || 'Schermata interfaccia HOI4.')}</p>
+              </button>
+            `).join('')}
+          </div>
+        `).join('');
+        cont.querySelectorAll('.gm-open').forEach(b => {
+          b.onclick = async () => {
+            const d = await fetch('/api/gfx/gui-detail?path=' + encodeURIComponent(b.dataset.p)).then(r => r.json());
+            if (!d.ok) return PFS.toast(d.error || 'Errore lettura .gui', 'err');
+            guiState.docPath = d.path; guiState.docName = d.name; guiState.windows = d.windows || [];
+            guiState.winIdx = 0; guiState.sprites = d.sprites || {}; guiState.loc = d.loc || {};
+            guiState.selectedId = guiState.windows[0] ? guiState.windows[0]._id : null; guiState.undoStack = [];
+            window.renderGuiView(root);
+          };
+        });
+      };
+      document.getElementById('gm-q').oninput = drawMenu;
+      drawMenu();
+      return;
+    }
+    root.innerHTML = `<div style="margin-bottom:8px"><button class="btn btn-sm" id="gm-back">← Torna al Menu Schermate GUI</button> <span class="pill pill-subtle">${PFS.escapeHtml(guiState.docName)}</span></div><div id="gui-ed-host"></div>`;
+    document.getElementById('gm-back').onclick = () => { guiState.docPath = ''; window.renderGuiView(root); };
+    renderGuiEditor(document.getElementById('gui-ed-host'));
+  };
+
   window.renderGfxView = function (root) {
+    if (activeTab === 'gui') activeTab = 'composer';
     root.innerHTML = `
       <div class="subtabs">
-        <button class="subtab ${activeTab==='gui'?'active':''}" data-t="gui">📐 Editor Visuale .gui (WYSIWYG)</button>
         <button class="subtab ${activeTab==='composer'?'active':''}" data-t="composer">✨ Icon Composer &amp; Adattatore HOI4</button>
         <button class="subtab ${activeTab==='sprites'?'active':''}" data-t="sprites">🖼 Browser Sprite &amp; Texture</button>
       </div>
@@ -79,8 +127,7 @@
       b.onclick = () => { activeTab = b.dataset.t; window.renderGfxView(root); };
     });
     const body = document.getElementById('gfx-body');
-    if (activeTab === 'gui') renderGuiEditor(body);
-    else if (activeTab === 'composer') renderComposer(body);
+    if (activeTab === 'composer') renderComposer(body);
     else renderSprites(body);
   };
 

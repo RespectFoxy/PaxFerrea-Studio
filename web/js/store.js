@@ -243,7 +243,69 @@
         bAdv.classList.toggle('active', this.prefs.mode === 'advanced');
       }
       const pill = document.getElementById('project-pill');
-      if (pill) pill.textContent = this.project.name || 'Progetto';
+      const n = this.project.nation || {};
+      if (pill) pill.textContent = (n.tag || this.project.tag || 'TAG') + ' — ' + (n.name || this.project.name || '');
+      const nsFlag = document.getElementById('ns-flag');
+      const nsName = document.getElementById('ns-name');
+      if (nsFlag) {
+        if (n.flagDataUrl) nsFlag.innerHTML = `<img src="${n.flagDataUrl}">`;
+        else { nsFlag.textContent = n.tag || 'TAG'; nsFlag.style.background = n.color || '#c29430'; }
+      }
+      if (nsName) nsName.textContent = n.name || this.project.name || 'Nazione';
+    },
+
+    switchToNationBundle: function (detail) {
+      const p = this.project;
+      p.nations = p.nations || {};
+      const oldTag = p.tag || (p.nation && p.nation.tag) || 'DIE';
+      p.nations[oldTag] = JSON.parse(JSON.stringify({
+        nation: p.nation, treeId: p.treeId, focuses: p.focuses,
+        events: p.events, decisions: p.decisions, localisation: p.localisation
+      }));
+      const newTag = (detail.tag || 'NEW').toUpperCase();
+      if (p.nations[newTag] && !detail._forceReload) {
+        const b = p.nations[newTag];
+        p.tag = newTag; p.nation = b.nation; p.treeId = b.treeId;
+        p.focuses = b.focuses; p.events = b.events; p.decisions = b.decisions; p.localisation = b.localisation;
+      } else {
+        const pops = detail.popularities || {};
+        const popColors = { neutrality: '#c29430', democratic: '#3076cc', communism: '#c42a2a', fascism: '#70381c', technocracy: '#1c8e84', authoritarianism: '#6c7680', libertarianism: '#7d1c26' };
+        const parties = Object.keys(pops).length
+          ? Object.keys(pops).map(k => ({ id: k, label: k.charAt(0).toUpperCase() + k.slice(1), color: popColors[k] || '#888', pct: pops[k] }))
+          : [{ id: 'neutrality', label: 'Neutrality', color: '#c29430', pct: 100 }];
+        const spirits = (detail.ideas || []).map(id => ({ id: id, name: id.replace(/_/g, ' '), modifiers: '' }));
+        const focuses = (detail.focuses || []).map(f => ({
+          id: f.id, title: f.id.replace(/_/g, ' '), desc: '', icon: '⭐',
+          sprite: f.icon || 'GFX_goal_generic_construct_civ_factory',
+          x: f.x || 0, y: f.y || 0, cost: f.cost || 10,
+          prerequisites: (f.prerequisites || []).map(g => Array.isArray(g) ? g[0] : g).filter(Boolean),
+          mutually_exclusive: f.mutually_exclusive || [],
+          reward: (f.completion_reward || '').trim(), available: (f.available || '').trim()
+        }));
+        p.tag = newTag;
+        p.name = detail.name || newTag;
+        p.treeId = detail.focus_tree_id || (newTag.toLowerCase() + '_focus');
+        p.nation = {
+          tag: newTag, name: detail.name || newTag, leader: 'Leader',
+          capital: detail.capital || 1,
+          rulingIdeology: detail.ruling_party || 'neutrality',
+          subIdeology: '', color: detail.color || '#c29430',
+          flagDataUrl: detail.flag_url || '',
+          parties: parties, spirits: spirits,
+          parliament: { title: 'Parlamento ' + newTag, totalSeats: 100, majority: 51, factions: parties.map(pt => ({ name: pt.label, color: pt.color, seats: pt.pct, inCoalition: pt.id === (detail.ruling_party || 'neutrality') })) }
+        };
+        p.focuses = focuses;
+        p.events = [];
+        p.decisions = [];
+        p.localisation = [];
+        p.nations[newTag] = JSON.parse(JSON.stringify({
+          nation: p.nation, treeId: p.treeId, focuses: p.focuses,
+          events: p.events, decisions: p.decisions, localisation: p.localisation
+        }));
+      }
+      this.selectedFocusId = p.focuses[0] ? p.focuses[0].id : null;
+      this.save();
+      this.applyPrefs();
     },
 
     toast: function (msg, kind) {

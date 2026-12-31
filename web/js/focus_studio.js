@@ -11,7 +11,24 @@
   let panning = null;
   let simMode = false;
   let linkMode = null; // null | 'prereq' | 'excl'
+  let inspTab = 'base'; // 'base' | 'logic' | 'effects' | 'code'
   let sim = { date: new Date(1936, 0, 1), pp: 50, stab: 60, war: 45, done: {}, log: [] };
+
+  function buildFocusCode(f) {
+    let s = `focus = {\n\tid = ${f.id}\n\ticon = ${f.sprite || 'GFX_goal_generic_construct_civ_factory'}\n\tx = ${f.x}\n\ty = ${f.y}\n\tcost = ${f.cost}\n`;
+    if (f.relative_position_id) s += `\trelative_position_id = ${f.relative_position_id}\n`;
+    if (f.cancel_if_invalid !== undefined) s += `\tcancel_if_invalid = ${f.cancel_if_invalid ? 'yes' : 'no'}\n`;
+    if (f.continue_if_invalid) s += `\tcontinue_if_invalid = yes\n`;
+    if (f.available_if_capitulated) s += `\tavailable_if_capitulated = yes\n`;
+    if (f.filters && f.filters.length) s += `\tsearch_filters = { ${f.filters.join(' ')} }\n`;
+    (f.prerequisites || []).forEach(pr => { s += `\tprerequisite = { focus = ${pr} }\n`; });
+    if (f.mutually_exclusive && f.mutually_exclusive.length) s += `\tmutually_exclusive = { ${f.mutually_exclusive.map(m => 'focus = ' + m).join(' ')} }\n`;
+    if (f.available) s += `\tavailable = {\n${f.available.split('\n').map(l => '\t\t' + l).join('\n')}\n\t}\n`;
+    if (f.bypass) s += `\tbypass = {\n${f.bypass.split('\n').map(l => '\t\t' + l).join('\n')}\n\t}\n`;
+    s += `\tai_will_do = { factor = ${f.ai_factor != null ? f.ai_factor : 10} }\n`;
+    s += `\tcompletion_reward = {\n${(f.reward || 'add_political_power = 50').split('\n').map(l => '\t\t' + l).join('\n')}\n\t}\n}`;
+    return s;
+  }
 
   function resetSim() {
     sim = { date: new Date(1936, 0, 1), pp: 50, stab: 60, war: 45, done: {}, log: ['Simulazione iniziata: 1 Gen 1936'] };
@@ -176,38 +193,63 @@
           ` : sel ? `
           <div class="card">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-              <h3 style="margin:0">Proprietà Focus</h3>
+              <h3 style="margin:0">Personalizza Focus</h3>
               <button class="btn btn-danger btn-sm" id="fc-del">Elimina</button>
             </div>
-            <div class="field"><label>Titolo</label><input id="fc-title" type="text" value="${PFS.escapeHtml(sel.title)}"></div>
-            <div class="field"><label>ID univoco</label><input id="fc-id" type="text" value="${PFS.escapeHtml(sel.id)}"></div>
-            <div class="field"><label>Descrizione</label><textarea id="fc-desc" rows="2">${PFS.escapeHtml(sel.desc || '')}</textarea></div>
-            <div class="grid-3">
-              <div class="field"><label>X</label><input id="fc-x" type="number" value="${sel.x}"></div>
-              <div class="field"><label>Y</label><input id="fc-y" type="number" value="${sel.y}"></div>
-              <div class="field"><label>Cost</label><input id="fc-cost" type="number" step="0.5" value="${sel.cost}"></div>
+            <div class="insp-tabs">
+              <button class="insp-tab ${inspTab==='base'?'active':''}" data-it="base">Base</button>
+              <button class="insp-tab ${inspTab==='logic'?'active':''}" data-it="logic">Logica</button>
+              <button class="insp-tab ${inspTab==='effects'?'active':''}" data-it="effects">Effetti</button>
+              <button class="insp-tab ${inspTab==='code'?'active':''}" data-it="code">Codice</button>
             </div>
-            <div class="field"><label>Sprite GFX</label><input id="fc-sprite" type="text" value="${PFS.escapeHtml(sel.sprite || '')}"></div>
-            <div class="field">
-              <label>Fallback Emoji (se GFX non trovata)</label>
-              <div style="display:flex;flex-wrap:wrap;gap:4px">
-                ${EMOJIS.map(e => `<button class="icon-btn fc-emoji" data-e="${e}" style="width:28px;height:28px;${sel.icon===e?'border-color:var(--accent);background:var(--accent-soft)':''}">${e}</button>`).join('')}
+            ${inspTab === 'base' ? `
+              <div class="field"><label>Titolo</label><input id="fc-title" type="text" value="${PFS.escapeHtml(sel.title)}"></div>
+              <div class="field"><label>ID univoco</label><input id="fc-id" type="text" value="${PFS.escapeHtml(sel.id)}"></div>
+              <div class="field"><label>Descrizione</label><textarea id="fc-desc" rows="2">${PFS.escapeHtml(sel.desc || '')}</textarea></div>
+              <div class="grid-3">
+                <div class="field"><label>X</label><input id="fc-x" type="number" value="${sel.x}"></div>
+                <div class="field"><label>Y</label><input id="fc-y" type="number" value="${sel.y}"></div>
+                <div class="field"><label>Cost</label><input id="fc-cost" type="number" step="0.5" value="${sel.cost}"></div>
               </div>
-            </div>
-            <div class="field"><label>Ricompense rapide</label>
-              <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px">
-                <button class="btn btn-sm fc-qrew" data-r="add_political_power = 100">+100 PP</button>
-                <button class="btn btn-sm fc-qrew" data-r="add_stability = 0.05">+5% Stab</button>
-                <button class="btn btn-sm fc-qrew" data-r="add_war_support = 0.05">+5% War</button>
-                <button class="btn btn-sm fc-qrew" data-r="add_manpower = 50000">+50k MP</button>
+              <div class="field"><label>relative_position_id</label>
+                <select id="fc-rel">
+                  <option value="">(Assoluta)</option>
+                  ${p.focuses.filter(x => x.id !== sel.id).map(x => `<option value="${PFS.escapeHtml(x.id)}" ${sel.relative_position_id===x.id?'selected':''}>${PFS.escapeHtml(x.id)}</option>`).join('')}
+                </select>
               </div>
-              <textarea id="fc-rew" rows="3">${PFS.escapeHtml(sel.reward || '')}</textarea>
-            </div>
-            ${isAdv ? `
-              <div class="field"><label>Prerequisiti (ID separati da virgola)</label><input id="fc-pre" type="text" value="${PFS.escapeHtml((sel.prerequisites || []).join(', '))}"></div>
-              <div class="field"><label>Mutualmente esclusivo (ID separati da virgola)</label><input id="fc-ex" type="text" value="${PFS.escapeHtml((sel.mutually_exclusive || []).join(', '))}"></div>
-              <div class="field"><label>Blocco available = { ... }</label><textarea id="fc-avail" rows="2">${PFS.escapeHtml(sel.available || '')}</textarea></div>
-            ` : ''}
+              <div class="field"><label>Sprite GFX</label><input id="fc-sprite" type="text" value="${PFS.escapeHtml(sel.sprite || '')}"></div>
+              <div class="field"><label>Fallback Emoji</label>
+                <div style="display:flex;flex-wrap:wrap;gap:4px">
+                  ${EMOJIS.map(e => `<button class="icon-btn fc-emoji" data-e="${e}" style="width:28px;height:28px;${sel.icon===e?'border-color:var(--accent);background:var(--accent-soft)':''}">${e}</button>`).join('')}
+                </div>
+              </div>
+            ` : inspTab === 'logic' ? `
+              <div class="field"><label>Prerequisiti (separati da virgola)</label><input id="fc-pre" type="text" value="${PFS.escapeHtml((sel.prerequisites || []).join(', '))}"></div>
+              <div class="field"><label>Mutualmente esclusivi</label><input id="fc-ex" type="text" value="${PFS.escapeHtml((sel.mutually_exclusive || []).join(', '))}"></div>
+              <div class="field"><label>available = { ... }</label><textarea id="fc-avail" rows="2">${PFS.escapeHtml(sel.available || '')}</textarea></div>
+              <div class="field"><label>bypass = { ... }</label><textarea id="fc-bypass" rows="2">${PFS.escapeHtml(sel.bypass || '')}</textarea></div>
+              <div class="field"><label>ai_will_do factor</label><input id="fc-ai" type="number" value="${sel.ai_factor != null ? sel.ai_factor : 10}"></div>
+              <label style="display:flex;gap:8px;align-items:center;font-size:0.8rem;margin-top:6px"><input type="checkbox" id="fc-cap" ${sel.available_if_capitulated?'checked':''}> available_if_capitulated</label>
+              <label style="display:flex;gap:8px;align-items:center;font-size:0.8rem;margin-top:4px"><input type="checkbox" id="fc-cont" ${sel.continue_if_invalid?'checked':''}> continue_if_invalid</label>
+            ` : inspTab === 'effects' ? `
+              <div class="field"><label>Effetti rapidi HOI4</label>
+                <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px">
+                  <button class="btn btn-sm fc-qrew" data-r="add_political_power = 100">+100 PP</button>
+                  <button class="btn btn-sm fc-qrew" data-r="add_stability = 0.05">+5% Stab</button>
+                  <button class="btn btn-sm fc-qrew" data-r="add_war_support = 0.05">+5% War</button>
+                  <button class="btn btn-sm fc-qrew" data-r="add_manpower = 50000">+50k MP</button>
+                  <button class="btn btn-sm fc-qrew" data-r="army_experience = 25">+25 Army XP</button>
+                  <button class="btn btn-sm fc-qrew" data-r="navy_experience = 25">+25 Navy XP</button>
+                  <button class="btn btn-sm fc-qrew" data-r="air_experience = 25">+25 Air XP</button>
+                  <button class="btn btn-sm fc-qrew" data-r="add_ideas = IDEA_ID">+Spirito</button>
+                  <button class="btn btn-sm fc-qrew" data-r="country_event = { id = event.1 days = 1 }">+Evento</button>
+                </div>
+                <textarea id="fc-rew" rows="7">${PFS.escapeHtml(sel.reward || '')}</textarea>
+              </div>
+            ` : `
+              <div class="code-box" style="max-height:260px">${PFS.escapeHtml(buildFocusCode(sel))}</div>
+              <button class="btn btn-accent btn-sm" id="fc-copy-code" style="margin-top:8px;width:100%">📋 Copia codice Focus</button>
+            `}
           </div>
           ` : ''}
         </div>
@@ -317,6 +359,13 @@
       bind('fc-pre', v => sel.prerequisites = v.split(',').map(s => s.trim()).filter(Boolean));
       bind('fc-ex', v => sel.mutually_exclusive = v.split(',').map(s => s.trim()).filter(Boolean));
       bind('fc-avail', v => sel.available = v);
+      bind('fc-bypass', v => sel.bypass = v);
+      bind('fc-ai', v => sel.ai_factor = parseInt(v, 10) || 10);
+      bind('fc-rel', v => sel.relative_position_id = v);
+      const cap = document.getElementById('fc-cap'); if (cap) cap.onchange = () => { sel.available_if_capitulated = cap.checked; PFS.save(); };
+      const cont = document.getElementById('fc-cont'); if (cont) cont.onchange = () => { sel.continue_if_invalid = cont.checked; PFS.save(); };
+      const cpy = document.getElementById('fc-copy-code'); if (cpy) cpy.onclick = () => { navigator.clipboard.writeText(buildFocusCode(sel)); PFS.toast('Codice copiato!', 'ok'); };
+      root.querySelectorAll('.insp-tab').forEach(b => { b.onclick = () => { inspTab = b.dataset.it; window.renderFocusView(root); }; });
       root.querySelectorAll('.fc-emoji').forEach(b => { b.onclick = () => { sel.icon = b.dataset.e; PFS.save(); window.renderFocusView(root); }; });
       root.querySelectorAll('.fc-qrew').forEach(b => {
         b.onclick = () => { sel.reward = (sel.reward ? sel.reward.trim() + '\n' : '') + b.dataset.r; PFS.save(); window.renderFocusView(root); };

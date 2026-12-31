@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Pax Ferrea Studio — RespectFoxy &amp; AntiGravity</title>
+  <title>Pax Ferrea Studio v3.0 — RespectFoxy &amp; AntiGravity</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -14,36 +14,52 @@
         <img src="assets/logo.png" alt="Pax Ferrea Studio" class="brand-logo" onerror="this.style.display='none'">
         <div class="brand-text">
           <div class="brand-title">Pax Ferrea Studio</div>
-          <div class="brand-sub">v2.0.0 · Standalone</div>
+          <div class="brand-sub">v3.0.0 · Standalone</div>
         </div>
         <button id="btn-collapse-sidebar" class="icon-btn" title="Comprimi/Espandi barra" aria-label="Comprimi/Espandi barra">☰</button>
       </div>
 
       <nav class="nav-list" role="tablist">
+        <div class="nav-group-lbl">Progetto</div>
         <button class="nav-item active" data-view="hub" title="Mod Hub">
-          <span class="nav-ico">🏛</span><span class="nav-lbl" data-i18n="nav_hub">Mod Hub</span>
+          <span class="nav-ico">🏛</span><span class="nav-lbl">Mod Hub</span>
         </button>
-        <button class="nav-item" data-view="focus" title="Focus Studio">
-          <span class="nav-ico">🌳</span><span class="nav-lbl" data-i18n="nav_focus">Focus Studio</span>
+
+        <div class="nav-group-lbl" style="margin-top:8px">Nazione Attiva</div>
+        <button id="btn-active-nation" class="nation-switcher-btn" title="Scegli o carica una nazione">
+          <span id="ns-flag" class="ns-flag">DIE</span>
+          <span class="ns-meta">
+            <strong id="ns-name">European Imperial Directorate</strong>
+            <small>Cambia nazione ▾</small>
+          </span>
         </button>
-        <button class="nav-item" data-view="gfx" title="GFX &amp; GUI Studio">
-          <span class="nav-ico">🎨</span><span class="nav-lbl" data-i18n="nav_gfx">GFX &amp; GUI</span>
+        <button class="nav-item" data-view="nation" title="Profilo, Politica &amp; Spiriti">
+          <span class="nav-ico">👑</span><span class="nav-lbl">Profilo, Politica &amp; Spiriti</span>
         </button>
-        <button class="nav-item" data-view="nation" title="Nazione &amp; Parlamento">
-          <span class="nav-ico">⚖</span><span class="nav-lbl" data-i18n="nav_nation">Nazione &amp; Parlamento</span>
+        <button class="nav-item" data-view="focus" title="Albero dei Focus">
+          <span class="nav-ico">🌳</span><span class="nav-lbl">Albero dei Focus</span>
         </button>
         <button class="nav-item" data-view="events" title="Eventi &amp; Decisioni">
-          <span class="nav-ico">📰</span><span class="nav-lbl" data-i18n="nav_events">Eventi &amp; Decisioni</span>
+          <span class="nav-ico">📰</span><span class="nav-lbl">Eventi &amp; Decisioni</span>
         </button>
         <button class="nav-item" data-view="loc" title="Localizzazione">
-          <span class="nav-ico">🌐</span><span class="nav-lbl" data-i18n="nav_loc">Localizzazione</span>
+          <span class="nav-ico">🌐</span><span class="nav-lbl">Localizzazione (.yml)</span>
         </button>
-        <div class="nav-sep"></div>
-        <button class="nav-item" data-view="settings" title="Temi &amp; Accessibilità">
-          <span class="nav-ico">✨</span><span class="nav-lbl" data-i18n="nav_settings">Temi &amp; Aspetto</span>
+
+        <div class="nav-group-lbl" style="margin-top:8px">Grafica &amp; UI Globale</div>
+        <button class="nav-item" data-view="gui" title="Schermate GUI (.gui)">
+          <span class="nav-ico">🖥</span><span class="nav-lbl">Schermate GUI (.gui)</span>
+        </button>
+        <button class="nav-item" data-view="gfx" title="Icon Composer &amp; Sprite">
+          <span class="nav-ico">✨</span><span class="nav-lbl">Icon Composer &amp; Sprite</span>
+        </button>
+
+        <div class="nav-group-lbl" style="margin-top:8px">Studio</div>
+        <button class="nav-item" data-view="settings" title="Temi &amp; Aspetto">
+          <span class="nav-ico">🎨</span><span class="nav-lbl">Temi &amp; Aspetto</span>
         </button>
         <button class="nav-item" data-view="updates" title="Aggiornamenti &amp; Crediti">
-          <span class="nav-ico">🚀</span><span class="nav-lbl" data-i18n="nav_updates">Aggiornamenti &amp; Crediti</span>
+          <span class="nav-ico">🚀</span><span class="nav-lbl">Aggiornamenti &amp; Crediti</span>
         </button>
       </nav>
 
@@ -64,15 +80,12 @@
       <header class="topbar">
         <div class="topbar-left">
           <h1 id="view-title" class="view-title">Mod Hub</h1>
-          <span id="project-pill" class="pill pill-subtle" title="Progetto attivo">Progetto Demo</span>
+          <span id="project-pill" class="pill pill-subtle" title="Nazione attiva">DIE</span>
         </div>
         <div class="topbar-right">
-          <div class="mode-toggle" role="group" aria-label="Modalità editor">
-            <button id="btn-mode-simple" class="mode-btn active" data-i18n="mode_simple">Semplice</button>
-            <button id="btn-mode-adv" class="mode-btn" data-i18n="mode_adv">Avanzata</button>
-          </div>
+          <button id="btn-topbar-nation" class="btn btn-sm" title="Cambia nazione attiva">🌍 <span>Cambia Nazione</span></button>
           <button id="btn-cmd-palette" class="btn btn-ghost btn-sm" title="Command Palette (Ctrl+K)">⌘ <span>Ctrl+K</span></button>
-          <button id="btn-start-tour" class="btn btn-ghost btn-sm" title="Avvia guida interattiva">🧭 <span data-i18n="btn_tour">Guida</span></button>
+          <button id="btn-start-tour" class="btn btn-ghost btn-sm" title="Avvia guida interattiva">🧭 <span>Guida</span></button>
           <button id="btn-guide-drawer" class="icon-btn" title="Aiuto contestuale (?)" aria-label="Aiuto contestuale">?</button>
           <button id="btn-update-badge" class="btn btn-accent btn-sm hidden">⬆️ <span id="update-badge-txt">Aggiorna</span></button>
         </div>
@@ -95,7 +108,7 @@
   <!-- Command Palette Modal -->
   <div id="cmd-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Command Palette">
     <div class="modal-card cmd-card">
-      <input id="cmd-input" type="text" class="cmd-input" placeholder="Cerca modulo, azione o tema... (Esc per chiudere)" autocomplete="off">
+      <input id="cmd-input" type="text" class="cmd-input" placeholder="Cerca modulo, nazione o azione... (Esc per chiudere)" autocomplete="off">
       <div id="cmd-list" class="cmd-list"></div>
     </div>
   </div>
