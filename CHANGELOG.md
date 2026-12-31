@@ -1,5 +1,14 @@
 # Changelog — Pax Ferrea Studio
 
+## v6.2.1 — 2026-12-31 (Auto-Synced Installer Versions & Installer UI Polish)
+### 🇮🇹 Novità principali (Italiano)
+- **Versioni sincronizzate automaticamente in tutti gli eseguibili:** aggiunto `sync_csharp_versions()` in `build_all.py` per aggiornare automaticamente `AssemblyVersion`, `AssemblyFileVersion` e `APP_VER` in `PaxFerreaStudio.exe`, `PaxFerreaStudio_Setup.exe` e `Uninstall_PaxFerreaStudio.exe` direttamente da `version.json` (niente più versioni vecchie nell'installer!).
+- **Fix grafici dell'installer & disinstaller:** rimosse le emoji rotte nei font WinForms (`SetupWizard.cs`), migliorato l'allineamento verticale degli step nella barra laterale su HiDPI, estesa la traduzione bilingue IT/EN agli step Crediti/Destinazione e aggiunta la versione dinamica anche in `Uninstaller.cs`.
+
+### 🇬🇧 What's New (English UK)
+- **Auto-synced versions across all executables:** added `sync_csharp_versions()` in `build_all.py` to automatically update `AssemblyVersion`, `AssemblyFileVersion`, and `APP_VER` in `PaxFerreaStudio.exe`, `PaxFerreaStudio_Setup.exe`, and `Uninstall_PaxFerreaStudio.exe` from `version.json` (no more stale installer versions!).
+- **Installer & Uninstaller UI fixes:** removed broken WinForms emojis from `SetupWizard.cs`, fixed HiDPI vertical alignment of sidebar step labels, extended bilingual IT/EN copy to Credits/Destination steps, and added dynamic versioning to `Uninstaller.cs`.
+
 ## v6.2.0 — 2026-12-31 (Per-Nation Sync Locks, Fast Real-Time Collab, Portrait Fix & Zero-Bloat Drive Backups)
 ### 🇮🇹 Novità principali (Italiano)
 - **Lucchetti granulari per nazione (`focus:DIE`, `nation:ALB`, ecc.):** modificare una nazione **non blocca più** chi lavora su una nazione diversa! Il blocco si attiva solo se due utenti aprono esattamente la stessa sezione della stessa nazione.

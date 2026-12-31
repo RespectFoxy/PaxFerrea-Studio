@@ -16,7 +16,7 @@ using Microsoft.Win32;
 [assembly: AssemblyCompany("RespectFoxy & AntiGravity")]
 [assembly: AssemblyProduct("Pax Ferrea Studio Setup")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 RespectFoxy & AntiGravity — MIT License")]
-[assembly: AssemblyVersion("5.6.0.0")]
+[assembly: AssemblyVersion("6.2.1.0")]
 
 namespace PaxFerreaSetup
 {
@@ -105,7 +105,7 @@ namespace PaxFerreaSetup
 
     public class SetupForm : Form
     {
-        private const string APP_VER = "5.6.0";
+        private const string APP_VER = "6.2.1";
         private string _lang = "it";
         private string L(string it, string en) { return _lang == "en" ? en : it; }
         private readonly bool _autoUpdate;
@@ -366,8 +366,9 @@ namespace PaxFerreaSetup
                     g.DrawString(done ? "✓" : (i + 1).ToString(), nf, nb, cr, sf);
 
                 using (Font lf = new Font("Segoe UI", 9.1f, active ? FontStyle.Bold : FontStyle.Regular))
+                using (StringFormat lsf = new StringFormat { Alignment = StringAlignment.Near, LineAlignment = StringAlignment.Center })
                 using (SolidBrush lb = new SolidBrush(active ? TextWhite : (done ? BrassLight : Color.FromArgb(158, 174, 200))))
-                    g.DrawString(_stepNames[i], lf, lb, new PointF(cx + circleSz / 2 + S(12), cy - S(10)));
+                    g.DrawString(_stepNames[i], lf, lb, new Rectangle(cx + circleSz / 2 + S(12), cy - S(12), r.Width - (cx + circleSz / 2 + S(20)), S(24)), lsf);
             }
 
             using (Font cf = new Font("Segoe UI", 8f))
@@ -447,13 +448,13 @@ namespace PaxFerreaSetup
                 langLbl.Size = new Size(S(160), S(28));
                 _body.Controls.Add(langLbl);
 
-                StyledButton btnIt = new StyledButton("🇮🇹  Italiano", _lang == "it");
+                StyledButton btnIt = new StyledButton("IT · Italiano", _lang == "it");
                 btnIt.Location = new Point(S(188), S(12));
                 btnIt.Size = new Size(S(155), S(32));
                 btnIt.Click += delegate { _lang = "it"; RefreshLangUi(); };
                 _body.Controls.Add(btnIt);
 
-                StyledButton btnEn = new StyledButton("🇬🇧  English (UK)", _lang == "en");
+                StyledButton btnEn = new StyledButton("EN · English (UK)", _lang == "en");
                 btnEn.Location = new Point(S(356), S(12));
                 btnEn.Size = new Size(S(175), S(32));
                 btnEn.Click += delegate { _lang = "en"; RefreshLangUi(); };
@@ -470,10 +471,10 @@ namespace PaxFerreaSetup
                 intro.Size = new Size(S(616), S(38));
                 _body.Controls.Add(intro);
 
-                AddFeatureCard(L("🌍 Nazione Attiva (HOI4 Native)", "🌍 Active Nation (HOI4 Native)"), L("Separa nazioni della Mod e Vanilla Override sicuro. Gestisce bandiere, politica, spiriti, focus, eventi e decisioni.", "Separates Mod nations from safe Vanilla Override. Manages flags, politics, spirits, focus, events and decisions."), 28, 98, 298, 118);
-                AddFeatureCard(L("🌳 Focus Studio & Simulator", "🌳 Focus Studio & Simulator"), L("Editor visuale con linee continue e tratteggiate (OPPURE), icone GFX reali, guida nomi HOI4 e simulatore live.", "Visual editor with solid & dashed (OR) prerequisites, real GFX icons, HOI4 naming guide and live simulator."), 346, 98, 298, 118);
-                AddFeatureCard(L("🗺 Mappa Live & Editor .gui", "🗺 Live Map & .gui Editor"), L("10 livelli mappa in-game, editor anno di inizio e schermate .gui WYSIWYG drag/resize con backup automatico.", "10 in-game map modes, start date editor and WYSIWYG .gui drag/resize screens with automatic backups."), 28, 228, 298, 118);
-                AddFeatureCard(L("🌐 Open-Source Multi-Language", "🌐 Open-Source Multi-Language"), L("Italiano, Inglese (UK) e supporto pacchetti lingua esterni (.json) importabili e condivisibili su GitHub.", "Italian, English (UK) and open-source external language packs (.json) ready to import and share on GitHub."), 346, 228, 298, 118);
+                AddFeatureCard(L("Nazione Attiva (HOI4 Native)", "Active Nation (HOI4 Native)"), L("Separa nazioni della Mod e Vanilla Override sicuro. Gestisce bandiere, leader multipli, partiti, spiriti, focus, eventi e decisioni.", "Separates Mod nations from safe Vanilla Override. Manages flags, multi-leaders, localized parties, spirits, focus, events and decisions."), 28, 98, 298, 118);
+                AddFeatureCard(L("Focus Studio & Simulator", "Focus Studio & Simulator"), L("Editor visuale con linee continue e tratteggiate (OPPURE), icone GFX reali, guida nomi HOI4 e simulatore live.", "Visual editor with solid & dashed (OR) prerequisites, real GFX icons, HOI4 naming guide and live simulator."), 346, 98, 298, 118);
+                AddFeatureCard(L("Mappa Live & Editor .gui", "Live Map & .gui Editor"), L("10 livelli mappa in-game, editor anno di inizio e schermate .gui WYSIWYG drag/resize con backup locali automatici.", "10 in-game map modes, start date editor and WYSIWYG .gui drag/resize screens with local automatic backups."), 28, 228, 298, 118);
+                AddFeatureCard(L("Open-Source Multi-Language", "Open-Source Multi-Language"), L("Italiano, Inglese (UK) e supporto pacchetti lingua esterni (.json) importabili e condivisibili su GitHub.", "Italian, English (UK) and open-source external language packs (.json) ready to import and share on GitHub."), 346, 228, 298, 118);
 
                 Label foot = new Label();
                 foot.UseMnemonic = false;
@@ -521,9 +522,9 @@ namespace PaxFerreaSetup
                 _hdrSub.Text = "Chi ha progettato e realizzato Pax Ferrea Studio";
                 _btnNext.Text = "Avanti →";
 
-                AddFeatureCard("👑 RespectFoxy", "Ideatore del progetto, Direzione Creativa, Concept Funzionale, UX e Design del workflow di modding.", 28, 28, 616, 102);
-                AddFeatureCard("⚡ AntiGravity", "Architettura Software standalone (.NET 4.8 + WebView2), parser Clausewitz C#, codec TGA/DDS e integrazione GitHub.", 28, 146, 616, 102);
-                AddFeatureCard("🌐 Repository Ufficiale & Aggiornamenti", "https://github.com/RespectFoxy/PaxFerrea-Studio\nCodice sorgente aperto, cronologia release e segnalazioni bug sempre accessibili.", 28, 264, 616, 102);
+                AddFeatureCard("RespectFoxy", L("Ideatore del progetto, Direzione Creativa, Concept Funzionale, UX e Design del workflow di modding.", "Project Creator, Creative Direction, Functional Concept, UX & Modding Workflow Design."), 28, 28, 616, 102);
+                AddFeatureCard("AntiGravity", L("Architettura Software standalone (.NET 4.8 + WebView2), parser Clausewitz C#, codec TGA/DDS e integrazione GitHub.", "Standalone software architecture (.NET 4.8 + WebView2), C# Clausewitz parser, TGA/DDS codec & GitHub integration."), 28, 146, 616, 102);
+                AddFeatureCard(L("Repository Ufficiale & Aggiornamenti", "Official Repository & Updates"), "https://github.com/RespectFoxy/PaxFerrea-Studio\n" + L("Codice sorgente aperto, cronologia release e segnalazioni bug sempre accessibili.", "Open-source code, release history and issue tracker always accessible."), 28, 264, 616, 102);
             }
             else if (step == 3)
             {
@@ -564,7 +565,7 @@ namespace PaxFerreaSetup
                 _chkStartMenu.Location = new Point(S(28), S(162));
                 _body.Controls.Add(_chkStartMenu);
 
-                AddFeatureCard("🔄 Aggiornamento Sicuro", "Se hai già installato una versione precedente, questo setup aggiorna l'app automaticamente chiudendola in modo pulito e conservando i tuoi progetti salvati.", 28, 224, 616, 102);
+                AddFeatureCard(L("Aggiornamento Sicuro", "Safe Upgrade"), L("Se hai già installato una versione precedente, questo setup aggiorna l'app automaticamente chiudendola in modo pulito e conservando i tuoi progetti salvati.", "If a previous version is already installed, this setup closes it cleanly and upgrades in place while preserving your saved projects."), 28, 224, 616, 102);
             }
             else if (step == 4)
             {

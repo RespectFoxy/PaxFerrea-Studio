@@ -10,6 +10,7 @@ import argparse
 import json
 import math
 import pathlib
+import re
 import shutil
 import subprocess
 import zipfile
@@ -127,6 +128,27 @@ def generate_builtin_i18n() -> pathlib.Path:
     return out
 
 
+def sync_csharp_versions() -> str:
+    vp = ROOT / "version.json"
+    ver = str(json.loads(vp.read_text(encoding="utf-8")).get("version", "6.2.1")).strip()
+    ver4 = ver if ver.count(".") == 3 else f"{ver}.0"
+    targets = [
+        SHELL_DIR / "AssemblyInfo.cs",
+        INST_DIR / "SetupWizard.cs",
+        INST_DIR / "Uninstaller.cs",
+    ]
+    for path in targets:
+        if not path.is_file():
+            continue
+        txt = path.read_text(encoding="utf-8")
+        txt = re.sub(r'\[assembly:\s*AssemblyVersion\("[^"]+"\)', f'[assembly: AssemblyVersion("{ver4}")', txt)
+        txt = re.sub(r'\[assembly:\s*AssemblyFileVersion\("[^"]+"\)', f'[assembly: AssemblyFileVersion("{ver4}")', txt)
+        txt = re.sub(r'private\s+const\s+string\s+APP_VER\s*=\s*"[^"]+";', f'private const string APP_VER = "{ver}";', txt)
+        path.write_text(txt, encoding="utf-8")
+    print(f"[OK] Synced C# versions to {ver} ({ver4})")
+    return ver
+
+
 def build_all() -> None:
     assert CSC.is_file(), f"csc.exe not found at {CSC}"
     if DIST_DIR.exists():
@@ -134,6 +156,7 @@ def build_all() -> None:
     PORTABLE_DIR.mkdir(parents=True, exist_ok=True)
     BUILD_DIR.mkdir(parents=True, exist_ok=True)
 
+    sync_csharp_versions()
     generate_builtin_i18n()
     _, ico_path = generate_logo_and_ico()
     logo_png = WEB_DIR / "assets" / "logo.png"
