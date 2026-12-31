@@ -203,6 +203,16 @@
       this.save();
     },
 
+    resolveSpriteUrl: function (spriteName) {
+      if (!spriteName) return '';
+      if (this.project.customIcons && this.project.customIcons[spriteName]) {
+        return this.project.customIcons[spriteName];
+      }
+      return '/api/gfx/sprite-img?name=' + encodeURIComponent(spriteName);
+    },
+
+    editingFocusGfxId: null,
+
     t: function (key) {
       const dict = I18N[this.prefs.lang] || I18N.it;
       return dict[key] || key;

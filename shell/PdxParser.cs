@@ -359,9 +359,15 @@ namespace PaxFerreaStudio
 
         public static List<Dictionary<string, object>> ParseGuiElements(string text)
         {
-            List<Dictionary<string, object>> elements = new List<Dictionary<string, object>>();
+            return ParseGuiDocument(text);
+        }
+
+        public static List<Dictionary<string, object>> ParseGuiDocument(string text)
+        {
+            List<Dictionary<string, object>> windows = new List<Dictionary<string, object>>();
             PdxNode root = Parse(text);
             List<PdxNode> guiTypesNodes = root.GetChildren("guiTypes");
+            int nextId = 1;
             for (int i = 0; i < guiTypesNodes.Count; i++)
             {
                 if (guiTypesNodes[i].Children == null) continue;
@@ -370,64 +376,259 @@ namespace PaxFerreaStudio
                     PdxNode ch = guiTypesNodes[i].Children[j];
                     if (ch.IsBlock)
                     {
-                        elements.Add(ConvertGuiNode(ch, 0));
+                        windows.Add(ConvertGuiNode(ch, 0, ref nextId));
                     }
                 }
             }
-            return elements;
+            return windows;
         }
 
-        private static Dictionary<string, object> ConvertGuiNode(PdxNode node, int depth)
+        private static double ParseDim(string raw, out bool isPct)
+        {
+            isPct = false;
+            if (string.IsNullOrEmpty(raw)) return 0;
+            string s = raw.Trim();
+            if (s.EndsWith("%%"))
+            {
+                isPct = true;
+                s = s.Substring(0, s.Length - 2);
+            }
+            else if (s.EndsWith("%"))
+            {
+                isPct = true;
+                s = s.Substring(0, s.Length - 1);
+            }
+            double v = 0;
+            double.TryParse(s, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out v);
+            return v;
+        }
+
+        private static Dictionary<string, object> ConvertGuiNode(PdxNode node, int depth, ref int nextId)
         {
             Dictionary<string, object> d = new Dictionary<string, object>();
+            d["_id"] = "n_" + (nextId++);
             d["type"] = node.Key;
             d["name"] = node.GetString("name", "");
-            d["orientation"] = node.GetString("orientation", "UPPER_LEFT");
-            d["spriteType"] = node.GetString("spriteType", node.GetString("quadTextureSprite", ""));
-            d["font"] = node.GetString("font", "");
-            d["text"] = node.GetString("text", "");
-            d["format"] = node.GetString("format", "left");
-            d["maxWidth"] = node.GetInt("maxWidth", 0);
-            d["maxHeight"] = node.GetInt("maxHeight", 0);
 
-            int px = 0, py = 0;
+            Dictionary<string, object> props = new Dictionary<string, object>();
+            props["orientation"] = node.GetString("orientation", "UPPER_LEFT");
+            props["origo"] = node.GetString("origo", "upper_left");
+            props["spriteType"] = node.GetString("spriteType", "");
+            props["quadTextureSprite"] = node.GetString("quadTextureSprite", "");
+            props["frame"] = node.GetInt("frame", 1);
+            props["font"] = node.GetString("font", "");
+            props["text"] = node.GetString("text", "");
+            props["format"] = node.GetString("format", "left");
+            props["maxWidth"] = node.GetInt("maxWidth", 0);
+            props["maxHeight"] = node.GetInt("maxHeight", 0);
+            string fs = node.GetString("fullScreen", "no");
+            props["fullScreen"] = string.Equals(fs, "yes", StringComparison.OrdinalIgnoreCase);
+
+            bool xp = false, yp = false, wp = false, hp = false;
+            double px = 0, py = 0;
             PdxNode pos = node.GetChild("position");
             if (pos != null && pos.IsBlock)
             {
-                px = pos.GetInt("x", 0);
-                py = pos.GetInt("y", 0);
+                px = ParseDim(pos.GetString("x", "0"), out xp);
+                py = ParseDim(pos.GetString("y", "0"), out yp);
             }
-            d["x"] = px;
-            d["y"] = py;
+            props["x"] = px;
+            props["y"] = py;
+            if (xp) props["x_pct"] = px;
+            if (yp) props["y_pct"] = py;
 
-            int sw = 0, sh = 0;
+            double sw = 0, sh = 0;
             PdxNode sz = node.GetChild("size");
             if (sz != null && sz.IsBlock)
             {
-                sw = sz.GetInt("width", 0);
-                sh = sz.GetInt("height", 0);
+                sw = ParseDim(sz.GetString("width", "0"), out wp);
+                sh = ParseDim(sz.GetString("height", "0"), out hp);
             }
+            if (sw == 0 && props["maxWidth"] is int && (int)props["maxWidth"] > 0) sw = (int)props["maxWidth"];
+            if (sh == 0 && props["maxHeight"] is int && (int)props["maxHeight"] > 0) sh = (int)props["maxHeight"];
+            props["width"] = sw;
+            props["height"] = sh;
+            if (wp) props["w_pct"] = sw;
+            if (hp) props["h_pct"] = sh;
+
+            d["props"] = props;
+            d["x"] = px;
+            d["y"] = py;
             d["width"] = sw;
             d["height"] = sh;
+            d["orientation"] = props["orientation"];
+            d["spriteType"] = !string.IsNullOrEmpty(Convert.ToString(props["spriteType"])) ? props["spriteType"] : props["quadTextureSprite"];
+            d["text"] = props["text"];
+            d["font"] = props["font"];
+            d["format"] = props["format"];
 
             List<Dictionary<string, object>> children = new List<Dictionary<string, object>>();
-            if (depth < 4 && node.Children != null)
+            if (depth < 12 && node.Children != null)
             {
                 for (int i = 0; i < node.Children.Count; i++)
                 {
                     PdxNode ch = node.Children[i];
                     if (!ch.IsBlock) continue;
                     string k = ch.Key.ToLowerInvariant();
-                    if (k == "containerwindowtype" || k == "buttontype" || k == "icontype" ||
-                        k == "instanttextboxtype" || k == "gridboxtype" || k == "editboxtype" ||
-                        k == "checkboxtype")
+                    if (k == "containerwindowtype" || k == "windowtype" || k == "buttontype" ||
+                        k == "icontype" || k == "instanttextboxtype" || k == "textboxtype" ||
+                        k == "gridboxtype" || k == "editboxtype" || k == "checkboxtype" ||
+                        k == "background" || k == "scrollbarType" || k == "scrollbartype")
                     {
-                        children.Add(ConvertGuiNode(ch, depth + 1));
+                        children.Add(ConvertGuiNode(ch, depth + 1, ref nextId));
                     }
                 }
             }
             d["children"] = children;
             return d;
+        }
+
+        public static string SerializeGuiDocument(System.Collections.ArrayList windows)
+        {
+            StringBuilder sb = new StringBuilder();
+            sb.Append("guiTypes = {\n");
+            if (windows != null)
+            {
+                for (int i = 0; i < windows.Count; i++)
+                {
+                    Dictionary<string, object> w = windows[i] as Dictionary<string, object>;
+                    if (w != null)
+                        SerializeGuiNode(sb, w, 1);
+                }
+            }
+            sb.Append("}\n");
+            return sb.ToString();
+        }
+
+        private static string GetStr(Dictionary<string, object> d, string k, string fb)
+        {
+            if (d == null || !d.ContainsKey(k) || d[k] == null) return fb;
+            return Convert.ToString(d[k]);
+        }
+
+        private static string FmtDim(Dictionary<string, object> props, string valKey, string pctKey)
+        {
+            if (props.ContainsKey(pctKey) && props[pctKey] != null)
+            {
+                double pv = Convert.ToDouble(props[pctKey], System.Globalization.CultureInfo.InvariantCulture);
+                return pv.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + "%%";
+            }
+            if (props.ContainsKey(valKey) && props[valKey] != null)
+            {
+                double v = Convert.ToDouble(props[valKey], System.Globalization.CultureInfo.InvariantCulture);
+                return Math.Round(v).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            }
+            return "0";
+        }
+
+        private static void SerializeGuiNode(StringBuilder sb, Dictionary<string, object> node, int indent)
+        {
+            string pad = new string('\t', indent);
+            string pad2 = new string('\t', indent + 1);
+            string type = GetStr(node, "type", "containerWindowType");
+            string name = GetStr(node, "name", "");
+            Dictionary<string, object> props = node.ContainsKey("props") ? (node["props"] as Dictionary<string, object>) : new Dictionary<string, object>();
+            if (props == null) props = new Dictionary<string, object>();
+
+            sb.Append(pad).Append(type).Append(" = {\n");
+            if (!string.IsNullOrEmpty(name))
+                sb.Append(pad2).Append("name = \"").Append(name).Append("\"\n");
+
+            sb.Append(pad2).Append("position = { x = ").Append(FmtDim(props, "x", "x_pct"))
+              .Append(" y = ").Append(FmtDim(props, "y", "y_pct")).Append(" }\n");
+
+            bool hasSize = (props.ContainsKey("width") && Convert.ToDouble(props["width"]) > 0) ||
+                           (props.ContainsKey("height") && Convert.ToDouble(props["height"]) > 0) ||
+                           props.ContainsKey("w_pct") || props.ContainsKey("h_pct");
+            if (hasSize)
+            {
+                sb.Append(pad2).Append("size = { width = ").Append(FmtDim(props, "width", "w_pct"))
+                  .Append(" height = ").Append(FmtDim(props, "height", "h_pct")).Append(" }\n");
+            }
+
+            string orient = GetStr(props, "orientation", "");
+            if (!string.IsNullOrEmpty(orient))
+                sb.Append(pad2).Append("orientation = ").Append(orient).Append("\n");
+            string origo = GetStr(props, "origo", "");
+            if (!string.IsNullOrEmpty(origo) && !origo.Equals("upper_left", StringComparison.OrdinalIgnoreCase))
+                sb.Append(pad2).Append("origo = ").Append(origo).Append("\n");
+
+            if (props.ContainsKey("fullScreen") && props["fullScreen"] is bool && (bool)props["fullScreen"])
+                sb.Append(pad2).Append("fullScreen = yes\n");
+
+            string sp = GetStr(props, "spriteType", "");
+            if (!string.IsNullOrEmpty(sp))
+                sb.Append(pad2).Append("spriteType = \"").Append(sp).Append("\"\n");
+            string qsp = GetStr(props, "quadTextureSprite", "");
+            if (!string.IsNullOrEmpty(qsp))
+                sb.Append(pad2).Append("quadTextureSprite = \"").Append(qsp).Append("\"\n");
+            if (props.ContainsKey("frame") && props["frame"] != null)
+            {
+                int fr = 1;
+                int.TryParse(Convert.ToString(props["frame"]), out fr);
+                if (fr > 1) sb.Append(pad2).Append("frame = ").Append(fr).Append("\n");
+            }
+            string font = GetStr(props, "font", "");
+            if (!string.IsNullOrEmpty(font))
+                sb.Append(pad2).Append("font = \"").Append(font).Append("\"\n");
+            string txt = GetStr(props, "text", "");
+            if (!string.IsNullOrEmpty(txt))
+                sb.Append(pad2).Append("text = \"").Append(txt).Append("\"\n");
+            string fmt = GetStr(props, "format", "");
+            if (!string.IsNullOrEmpty(fmt) && !fmt.Equals("left", StringComparison.OrdinalIgnoreCase))
+                sb.Append(pad2).Append("format = ").Append(fmt).Append("\n");
+            if (props.ContainsKey("maxWidth") && props["maxWidth"] != null && Convert.ToInt32(props["maxWidth"]) > 0)
+                sb.Append(pad2).Append("maxWidth = ").Append(Convert.ToInt32(props["maxWidth"])).Append("\n");
+            if (props.ContainsKey("maxHeight") && props["maxHeight"] != null && Convert.ToInt32(props["maxHeight"]) > 0)
+                sb.Append(pad2).Append("maxHeight = ").Append(Convert.ToInt32(props["maxHeight"])).Append("\n");
+
+            if (node.ContainsKey("children") && node["children"] is System.Collections.ArrayList)
+            {
+                System.Collections.ArrayList chs = (System.Collections.ArrayList)node["children"];
+                for (int i = 0; i < chs.Count; i++)
+                {
+                    Dictionary<string, object> ch = chs[i] as Dictionary<string, object>;
+                    if (ch != null) SerializeGuiNode(sb, ch, indent + 1);
+                }
+            }
+            sb.Append(pad).Append("}\n");
+        }
+
+        public static Dictionary<string, string> LoadLocalisationMap(string modPath, string vanillaPath)
+        {
+            Dictionary<string, string> map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            string[] roots = new string[] { vanillaPath, modPath };
+            for (int r = 0; r < roots.Length; r++)
+            {
+                if (string.IsNullOrEmpty(roots[r])) continue;
+                string locDir = Path.Combine(roots[r], "localisation", "english");
+                if (!Directory.Exists(locDir)) continue;
+                string[] ymls;
+                try { ymls = Directory.GetFiles(locDir, "*.yml", SearchOption.AllDirectories); }
+                catch { continue; }
+                for (int i = 0; i < ymls.Length; i++)
+                {
+                    try
+                    {
+                        string[] lines = File.ReadAllLines(ymls[i], Encoding.UTF8);
+                        for (int j = 0; j < lines.Length; j++)
+                        {
+                            string line = lines[j].Trim();
+                            if (line.Length == 0 || line.StartsWith("#") || line.StartsWith("l_")) continue;
+                            int colon = line.IndexOf(':');
+                            int q1 = line.IndexOf('"');
+                            if (colon <= 0 || q1 <= colon) continue;
+                            int q2 = line.LastIndexOf('"');
+                            if (q2 <= q1) continue;
+                            string key = line.Substring(0, colon).Trim();
+                            string val = line.Substring(q1 + 1, q2 - q1 - 1);
+                            if (key.Length > 0) map[key] = val;
+                        }
+                    }
+                    catch { }
+                }
+            }
+            return map;
         }
 
         public static string SerializeChildren(List<PdxNode> children, int indent)

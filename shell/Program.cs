@@ -226,6 +226,13 @@ namespace PaxFerreaStudio
                 }
                 try { File.Delete(tmpTga); } catch { }
 
+                // Verify GUI parser & serializer
+                string sampleGui = "guiTypes = { containerWindowType = { name = \"test_win\" position = { x = 10 y = 20 } size = { width = 400 height = 300 } iconType = { name = \"bg\" spriteType = \"GFX_test\" position = { x = 0 y = 0 } } } }";
+                System.Collections.Generic.List<System.Collections.Generic.Dictionary<string, object>> wins = PdxParser.ParseGuiDocument(sampleGui);
+                if (wins.Count != 1) throw new Exception("GUI parse failed");
+                string serGui = PdxParser.SerializeGuiDocument(new System.Collections.ArrayList(wins));
+                if (!serGui.Contains("containerWindowType")) throw new Exception("GUI serialize failed");
+
                 Console.WriteLine("SMOKE_TEST_OK " + statusJson);
                 return 0;
             }

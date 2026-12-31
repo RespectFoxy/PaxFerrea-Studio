@@ -36,8 +36,9 @@
           <h2>Pax Ferrea Studio</h2>
           <p>Suite unificata e standalone per il modding completo di <strong>Hearts of Iron IV</strong>. Anteprime live, zero dipendenze esterne, temi personalizzabili e aggiornamenti automatici via GitHub. Creata da <strong>RespectFoxy</strong> &amp; <strong>AntiGravity</strong>.</p>
         </div>
-        <div style="display:flex;flex-direction:column;gap:8px;min-width:210px">
-          <button class="btn btn-accent" id="hub-exp-zip">📦 Esporta Mod (.zip)</button>
+        <div style="display:flex;flex-direction:column;gap:8px;min-width:220px">
+          <button class="btn btn-accent" id="hub-apply-mod">🛠 Applica alla Mod (Backup)</button>
+          <button class="btn" id="hub-exp-zip">📦 Esporta Mod (.zip)</button>
           <button class="btn" id="hub-exp-json">💾 Esporta Progetto (.json)</button>
         </div>
       </div>
@@ -90,6 +91,16 @@
 
     root.querySelectorAll('[data-go]').forEach(b => b.onclick = () => navigate(b.dataset.go));
     document.getElementById('hub-exp-json').onclick = () => PFS.exportProjectJson();
+    document.getElementById('hub-apply-mod').onclick = async () => {
+      if (!s.mod_path) return PFS.toast('Seleziona prima la cartella della tua Mod qui sotto!', 'err');
+      const files = PFS.buildModFilesMap();
+      const res = await fetch('/api/mod/apply', {
+        method: 'POST',
+        body: JSON.stringify({ files: files })
+      }).then(r => r.json());
+      if (res.ok) PFS.toast(`Scritti ${res.written} file nella mod (backup automatico creato)!`, 'ok');
+      else PFS.toast(res.error || 'Errore scrittura mod', 'err');
+    };
     document.getElementById('hub-exp-zip').onclick = async () => {
       const files = PFS.buildModFilesMap();
       const res = await fetch('/api/export/mod-zip', {

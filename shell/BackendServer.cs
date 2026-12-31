@@ -1,6 +1,9 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
 using System.IO;
 using System.IO.Compression;
 using System.Net;
@@ -22,8 +25,11 @@ namespace PaxFerreaStudio
         private readonly JavaScriptSerializer _json;
         private readonly Func<string, string> _pickFolderCallback;
         private readonly Func<string, string> _pickFileCallback;
+        private readonly object _indexLock = new object();
+        private Dictionary<string, Dictionary<string, object>> _spriteIndex = null;
+        private Dictionary<string, string> _locCache = null;
 
-        public string AppVersion = "1.0.0";
+        public string AppVersion = "2.0.0";
         public string Repo = "RespectFoxy/PaxFerrea-Studio";
         public string ModPath = "";
         public string VanillaPath = "";
@@ -142,6 +148,65 @@ namespace PaxFerreaStudio
             catch { }
         }
 
+        private void InvalidateIndexes()
+        {
+            lock (_indexLock)
+            {
+                _spriteIndex = null;
+                _locCache = null;
+            }
+        }
+
+        private Dictionary<string, Dictionary<string, object>> EnsureSpriteIndex()
+        {
+            lock (_indexLock)
+            {
+                if (_spriteIndex != null) return _spriteIndex;
+                Dictionary<string, Dictionary<string, object>> idx = new Dictionary<string, Dictionary<string, object>>(StringComparer.OrdinalIgnoreCase);
+                string[] roots = new string[] { VanillaPath, ModPath };
+                string[] tags = new string[] { "vanilla", "mod" };
+                for (int r = 0; r < roots.Length; r++)
+                {
+                    if (string.IsNullOrEmpty(roots[r])) continue;
+                    string iface = Path.Combine(roots[r], "interface");
+                    if (!Directory.Exists(iface)) continue;
+                    string[] gfxs;
+                    try { gfxs = Directory.GetFiles(iface, "*.gfx", SearchOption.AllDirectories); }
+                    catch { continue; }
+                    for (int i = 0; i < gfxs.Length; i++)
+                    {
+                        try
+                        {
+                            string text = File.ReadAllText(gfxs[i], Encoding.UTF8);
+                            List<Dictionary<string, object>> parsed = PdxParser.ParseSprites(text, tags[r]);
+                            for (int j = 0; j < parsed.Count; j++)
+                            {
+                                string name = Convert.ToString(parsed[j]["name"]);
+                                if (!string.IsNullOrEmpty(name))
+                                {
+                                    parsed[j]["img_url"] = "/api/gfx/sprite-img?name=" + Uri.EscapeDataString(name);
+                                    idx[name] = parsed[j];
+                                }
+                            }
+                        }
+                        catch { }
+                    }
+                }
+                _spriteIndex = idx;
+                return _spriteIndex;
+            }
+        }
+
+        private Dictionary<string, string> EnsureLocCache()
+        {
+            lock (_indexLock)
+            {
+                if (_locCache != null) return _locCache;
+                _locCache = PdxParser.LoadLocalisationMap(ModPath, VanillaPath);
+                return _locCache;
+            }
+        }
+
         private void ListenLoop()
         {
             while (_running)
@@ -165,13 +230,9 @@ namespace PaxFerreaStudio
             {
                 string path = ctx.Request.Url.AbsolutePath;
                 if (path.StartsWith("/api/", StringComparison.OrdinalIgnoreCase))
-                {
                     HandleApi(ctx, path);
-                }
                 else
-                {
                     ServeStatic(ctx, path);
-                }
             }
             catch (Exception ex)
             {
@@ -260,6 +321,64 @@ namespace PaxFerreaStudio
             return false;
         }
 
+        private void BackupFileIfExists(string targetPath)
+        {
+            if (!File.Exists(targetPath) || string.IsNullOrEmpty(ModPath)) return;
+            try
+            {
+                string rel = MakeRel(targetPath, ModPath);
+                string stamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
+                string bakPath = Path.Combine(ModPath, "_pax_ferrea_backups", stamp, rel);
+                string dir = Path.GetDirectoryName(bakPath);
+                if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+                File.Copy(targetPath, bakPath, true);
+            }
+            catch { }
+        }
+
+        private void CollectGuiRefs(ArrayList nodes, HashSet<string> sprites, HashSet<string> textKeys)
+        {
+            if (nodes == null) return;
+            for (int i = 0; i < nodes.Count; i++)
+            {
+                Dictionary<string, object> n = nodes[i] as Dictionary<string, object>;
+                if (n == null) continue;
+                Dictionary<string, object> props = n.ContainsKey("props") ? (n["props"] as Dictionary<string, object>) : null;
+                if (props != null)
+                {
+                    string sp1 = props.ContainsKey("spriteType") ? Convert.ToString(props["spriteType"] ?? "") : "";
+                    string sp2 = props.ContainsKey("quadTextureSprite") ? Convert.ToString(props["quadTextureSprite"] ?? "") : "";
+                    string txt = props.ContainsKey("text") ? Convert.ToString(props["text"] ?? "") : "";
+                    if (!string.IsNullOrEmpty(sp1)) sprites.Add(sp1);
+                    if (!string.IsNullOrEmpty(sp2)) sprites.Add(sp2);
+                    if (!string.IsNullOrEmpty(txt)) textKeys.Add(txt);
+                }
+                if (n.ContainsKey("children") && n["children"] is ArrayList)
+                    CollectGuiRefs((ArrayList)n["children"], sprites, textKeys);
+            }
+        }
+
+        private void CollectGuiRefsList(List<Dictionary<string, object>> nodes, HashSet<string> sprites, HashSet<string> textKeys)
+        {
+            if (nodes == null) return;
+            for (int i = 0; i < nodes.Count; i++)
+            {
+                Dictionary<string, object> n = nodes[i];
+                Dictionary<string, object> props = n.ContainsKey("props") ? (n["props"] as Dictionary<string, object>) : null;
+                if (props != null)
+                {
+                    string sp1 = props.ContainsKey("spriteType") ? Convert.ToString(props["spriteType"] ?? "") : "";
+                    string sp2 = props.ContainsKey("quadTextureSprite") ? Convert.ToString(props["quadTextureSprite"] ?? "") : "";
+                    string txt = props.ContainsKey("text") ? Convert.ToString(props["text"] ?? "") : "";
+                    if (!string.IsNullOrEmpty(sp1)) sprites.Add(sp1);
+                    if (!string.IsNullOrEmpty(sp2)) sprites.Add(sp2);
+                    if (!string.IsNullOrEmpty(txt)) textKeys.Add(txt);
+                }
+                if (n.ContainsKey("children") && n["children"] is List<Dictionary<string, object>>)
+                    CollectGuiRefsList((List<Dictionary<string, object>>)n["children"], sprites, textKeys);
+            }
+        }
+
         private void HandleApi(HttpListenerContext ctx, string path)
         {
             HttpListenerRequest req = ctx.Request;
@@ -288,10 +407,7 @@ namespace PaxFerreaStudio
                 Dictionary<string, object> body = ReadJsonBody(req);
                 string title = body.ContainsKey("title") ? Convert.ToString(body["title"]) : "Seleziona cartella";
                 string selected = _pickFolderCallback != null ? _pickFolderCallback(title) : "";
-                Dictionary<string, object> d = new Dictionary<string, object>();
-                d["ok"] = !string.IsNullOrEmpty(selected);
-                d["path"] = selected ?? "";
-                WriteJson(resp, d, 200);
+                WriteJson(resp, new Dictionary<string, object> { { "ok", !string.IsNullOrEmpty(selected) }, { "path", selected ?? "" } }, 200);
                 return;
             }
 
@@ -300,10 +416,7 @@ namespace PaxFerreaStudio
                 Dictionary<string, object> body = ReadJsonBody(req);
                 string filter = body.ContainsKey("filter") ? Convert.ToString(body["filter"]) : "Tutti i file (*.*)|*.*";
                 string selected = _pickFileCallback != null ? _pickFileCallback(filter) : "";
-                Dictionary<string, object> d = new Dictionary<string, object>();
-                d["ok"] = !string.IsNullOrEmpty(selected);
-                d["path"] = selected ?? "";
-                WriteJson(resp, d, 200);
+                WriteJson(resp, new Dictionary<string, object> { { "ok", !string.IsNullOrEmpty(selected) }, { "path", selected ?? "" } }, 200);
                 return;
             }
 
@@ -314,11 +427,8 @@ namespace PaxFerreaStudio
                 if (body.ContainsKey("vanilla_path")) VanillaPath = Convert.ToString(body["vanilla_path"] ?? "").Trim();
                 if (string.IsNullOrEmpty(VanillaPath)) VanillaPath = DetectVanillaPath();
                 SaveSettings();
-                Dictionary<string, object> d = new Dictionary<string, object>();
-                d["ok"] = true;
-                d["mod_path"] = ModPath;
-                d["vanilla_path"] = VanillaPath;
-                WriteJson(resp, d, 200);
+                InvalidateIndexes();
+                WriteJson(resp, new Dictionary<string, object> { { "ok", true }, { "mod_path", ModPath }, { "vanilla_path", VanillaPath } }, 200);
                 return;
             }
 
@@ -328,46 +438,41 @@ namespace PaxFerreaStudio
                 return;
             }
 
-            if (path == "/api/file/read")
-            {
-                string filePath = req.QueryString["path"] ?? "";
-                if (string.IsNullOrEmpty(filePath) || !File.Exists(filePath))
-                {
-                    Dictionary<string, object> err = new Dictionary<string, object>();
-                    err["ok"] = false;
-                    err["error"] = "File not found.";
-                    WriteJson(resp, err, 404);
-                    return;
-                }
-                string content = File.ReadAllText(filePath, Encoding.UTF8);
-                Dictionary<string, object> d = new Dictionary<string, object>();
-                d["ok"] = true;
-                d["path"] = filePath;
-                d["has_bom"] = PdxParser.HasUtf8Bom(filePath);
-                d["content"] = content;
-                WriteJson(resp, d, 200);
-                return;
-            }
-
-            if (path == "/api/file/write" && req.HttpMethod == "POST")
+            if (path == "/api/mod/apply" && req.HttpMethod == "POST")
             {
                 Dictionary<string, object> body = ReadJsonBody(req);
-                string filePath = body.ContainsKey("path") ? Convert.ToString(body["path"]) : "";
-                string content = body.ContainsKey("content") ? Convert.ToString(body["content"]) : "";
-                bool useBom = body.ContainsKey("bom") && Convert.ToBoolean(body["bom"]);
-                if (string.IsNullOrEmpty(filePath))
+                Dictionary<string, object> files = body.ContainsKey("files") ? (body["files"] as Dictionary<string, object>) : null;
+                if (string.IsNullOrEmpty(ModPath) || !Directory.Exists(ModPath))
                 {
-                    WriteJson(resp, new Dictionary<string, object> { { "ok", false }, { "error", "Missing path" } }, 400);
+                    WriteJson(resp, new Dictionary<string, object> { { "ok", false }, { "error", "Nessuna cartella Mod selezionata." } }, 400);
                     return;
                 }
-                if (IsProtectedReadOnlyPath(filePath, VanillaPath))
+                if (IsProtectedReadOnlyPath(ModPath, VanillaPath))
                 {
-                    WriteJson(resp, new Dictionary<string, object> { { "ok", false }, { "error", "BLOCKED: Vanilla HOI4 and Steam Workshop folders are strictly read-only." } }, 403);
+                    WriteJson(resp, new Dictionary<string, object> { { "ok", false }, { "error", "BLOCCATO: la cartella vanilla/workshop è in sola lettura." } }, 403);
                     return;
                 }
-                if (useBom) PdxParser.WriteUtf8Bom(filePath, content);
-                else PdxParser.WriteUtf8NoBom(filePath, content);
-                WriteJson(resp, new Dictionary<string, object> { { "ok", true }, { "path", filePath } }, 200);
+                if (files == null || files.Count == 0)
+                {
+                    WriteJson(resp, new Dictionary<string, object> { { "ok", false }, { "error", "Nessun file da scrivere." } }, 400);
+                    return;
+                }
+                int written = 0;
+                foreach (KeyValuePair<string, object> kv in files)
+                {
+                    string rel = kv.Key.Replace('/', Path.DirectorySeparatorChar).TrimStart(Path.DirectorySeparatorChar);
+                    string target = Path.GetFullPath(Path.Combine(ModPath, rel));
+                    if (!target.StartsWith(Path.GetFullPath(ModPath), StringComparison.OrdinalIgnoreCase)) continue;
+                    BackupFileIfExists(target);
+                    string content = Convert.ToString(kv.Value ?? "");
+                    if (target.EndsWith(".yml", StringComparison.OrdinalIgnoreCase))
+                        PdxParser.WriteUtf8Bom(target, content);
+                    else
+                        PdxParser.WriteUtf8NoBom(target, content);
+                    written++;
+                }
+                InvalidateIndexes();
+                WriteJson(resp, new Dictionary<string, object> { { "ok", true }, { "written", written }, { "mod_path", ModPath } }, 200);
                 return;
             }
 
@@ -395,7 +500,60 @@ namespace PaxFerreaStudio
             if (path == "/api/gfx/sprites")
             {
                 string filter = (req.QueryString["q"] ?? "").ToLowerInvariant();
-                WriteJson(resp, ListSprites(filter), 200);
+                string cat = (req.QueryString["cat"] ?? "all").ToLowerInvariant();
+                int limit = 60, offset = 0;
+                int.TryParse(req.QueryString["limit"] ?? "60", out limit);
+                int.TryParse(req.QueryString["offset"] ?? "0", out offset);
+                if (limit < 1) limit = 60;
+                if (limit > 200) limit = 200;
+
+                Dictionary<string, Dictionary<string, object>> idx = EnsureSpriteIndex();
+                List<Dictionary<string, object>> matches = new List<Dictionary<string, object>>();
+                foreach (KeyValuePair<string, Dictionary<string, object>> kv in idx)
+                {
+                    Dictionary<string, object> sp = kv.Value;
+                    string name = kv.Key.ToLowerInvariant();
+                    string tex = Convert.ToString(sp["texturefile"]).ToLowerInvariant();
+                    if (cat == "goals" && !(name.Contains("goal") || name.Contains("focus") || tex.Contains("/goals/"))) continue;
+                    if (cat == "ideas" && !(name.Contains("idea") || name.Contains("spirit") || tex.Contains("/ideas/"))) continue;
+                    if (cat == "gui" && (name.Contains("goal") || name.Contains("focus") || name.Contains("idea"))) continue;
+                    if (!string.IsNullOrEmpty(filter) && !name.Contains(filter) && !tex.Contains(filter)) continue;
+                    matches.Add(sp);
+                }
+                List<Dictionary<string, object>> page = new List<Dictionary<string, object>>();
+                for (int i = offset; i < matches.Count && page.Count < limit; i++)
+                    page.Add(matches[i]);
+                WriteJson(resp, new Dictionary<string, object> { { "ok", true }, { "total", matches.Count }, { "sprites", page } }, 200);
+                return;
+            }
+
+            if (path == "/api/gfx/sprite-img")
+            {
+                string name = req.QueryString["name"] ?? "";
+                int frame = 1;
+                int.TryParse(req.QueryString["frame"] ?? "1", out frame);
+                Dictionary<string, Dictionary<string, object>> idx = EnsureSpriteIndex();
+                if (string.IsNullOrEmpty(name) || !idx.ContainsKey(name))
+                {
+                    resp.StatusCode = 404;
+                    return;
+                }
+                Dictionary<string, object> sp = idx[name];
+                string absPath = sp.ContainsKey("abs_path") ? Convert.ToString(sp["abs_path"]) : "";
+                string rel = sp.ContainsKey("texturefile") ? Convert.ToString(sp["texturefile"]) : "";
+                int frames = sp.ContainsKey("noOfFrames") ? Convert.ToInt32(sp["noOfFrames"]) : 1;
+                string resolved = ResolveAssetPath(absPath, rel);
+                if (string.IsNullOrEmpty(resolved) || !File.Exists(resolved))
+                {
+                    resp.StatusCode = 404;
+                    return;
+                }
+                byte[] png = ImageCodec.LoadAsPngBytes(resolved, frames, frame);
+                resp.StatusCode = 200;
+                resp.ContentType = "image/png";
+                resp.Headers.Add("Cache-Control", "public, max-age=120");
+                resp.ContentLength64 = png.Length;
+                resp.OutputStream.Write(png, 0, png.Length);
                 return;
             }
 
@@ -414,8 +572,58 @@ namespace PaxFerreaStudio
                     return;
                 }
                 string text = File.ReadAllText(filePath, Encoding.UTF8);
-                List<Dictionary<string, object>> elements = PdxParser.ParseGuiElements(text);
-                WriteJson(resp, new Dictionary<string, object> { { "ok", true }, { "path", filePath }, { "elements", elements }, { "raw", text } }, 200);
+                List<Dictionary<string, object>> windows = PdxParser.ParseGuiDocument(text);
+                HashSet<string> refSprites = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                HashSet<string> refKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                CollectGuiRefsList(windows, refSprites, refKeys);
+
+                Dictionary<string, Dictionary<string, object>> idx = EnsureSpriteIndex();
+                Dictionary<string, object> spriteMap = new Dictionary<string, object>();
+                foreach (string s in refSprites)
+                {
+                    if (idx.ContainsKey(s)) spriteMap[s] = idx[s];
+                }
+
+                Dictionary<string, string> allLoc = EnsureLocCache();
+                Dictionary<string, string> locMap = new Dictionary<string, string>();
+                foreach (string k in refKeys)
+                {
+                    if (allLoc.ContainsKey(k)) locMap[k] = allLoc[k];
+                }
+
+                WriteJson(resp, new Dictionary<string, object>
+                {
+                    { "ok", true },
+                    { "path", filePath },
+                    { "name", Path.GetFileName(filePath) },
+                    { "windows", windows },
+                    { "sprites", spriteMap },
+                    { "loc", locMap },
+                    { "raw", text }
+                }, 200);
+                return;
+            }
+
+            if (path == "/api/gfx/gui-save" && req.HttpMethod == "POST")
+            {
+                Dictionary<string, object> body = ReadJsonBody(req);
+                string fileName = body.ContainsKey("name") ? Path.GetFileName(Convert.ToString(body["name"])) : "custom.gui";
+                ArrayList windows = body.ContainsKey("windows") ? (body["windows"] as ArrayList) : null;
+                if (string.IsNullOrEmpty(ModPath) || !Directory.Exists(ModPath))
+                {
+                    WriteJson(resp, new Dictionary<string, object> { { "ok", false }, { "error", "Nessuna cartella Mod selezionata." } }, 400);
+                    return;
+                }
+                if (IsProtectedReadOnlyPath(ModPath, VanillaPath))
+                {
+                    WriteJson(resp, new Dictionary<string, object> { { "ok", false }, { "error", "Vanilla è in sola lettura." } }, 403);
+                    return;
+                }
+                string target = Path.Combine(ModPath, "interface", fileName);
+                BackupFileIfExists(target);
+                string serialized = PdxParser.SerializeGuiDocument(windows);
+                PdxParser.WriteUtf8NoBom(target, serialized);
+                WriteJson(resp, new Dictionary<string, object> { { "ok", true }, { "path", target } }, 200);
                 return;
             }
 
@@ -440,21 +648,26 @@ namespace PaxFerreaStudio
                 return;
             }
 
-            if (path == "/api/gfx/export-icon" && req.HttpMethod == "POST")
+            if ((path == "/api/gfx/export-icon" || path == "/api/gfx/adapt") && req.HttpMethod == "POST")
             {
                 Dictionary<string, object> body = ReadJsonBody(req);
                 string dataUrl = body.ContainsKey("data_url") ? Convert.ToString(body["data_url"]) : "";
-                string fileName = body.ContainsKey("name") ? Convert.ToString(body["name"]) : "custom_icon";
+                string spriteName = body.ContainsKey("name") ? Convert.ToString(body["name"]) : "GFX_goal_custom";
                 string format = body.ContainsKey("format") ? Convert.ToString(body["format"]).ToLowerInvariant() : "tga";
-                string targetDir = body.ContainsKey("target_dir") ? Convert.ToString(body["target_dir"]) : "";
-                if (string.IsNullOrEmpty(targetDir))
-                {
-                    if (!string.IsNullOrEmpty(ModPath))
-                        targetDir = Path.Combine(ModPath, "gfx", "interface", "goals");
-                    else
-                        targetDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "PaxFerreaStudio_Exports");
-                }
-                if (IsProtectedReadOnlyPath(targetDir, VanillaPath))
+                string folder = body.ContainsKey("folder") ? Convert.ToString(body["folder"]).Trim('/', '\\') : "goals";
+                int outW = body.ContainsKey("width") ? Convert.ToInt32(body["width"]) : 0;
+                int outH = body.ContainsKey("height") ? Convert.ToInt32(body["height"]) : 0;
+                bool registerGfx = body.ContainsKey("register_gfx") && Convert.ToBoolean(body["register_gfx"]);
+
+                string fileBase = spriteName.StartsWith("GFX_", StringComparison.OrdinalIgnoreCase)
+                    ? spriteName.Substring(4)
+                    : spriteName;
+                fileBase = Path.GetFileNameWithoutExtension(fileBase);
+
+                string rootOut = !string.IsNullOrEmpty(ModPath)
+                    ? Path.Combine(ModPath, "gfx", "interface", folder)
+                    : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "PaxFerreaStudio_Exports");
+                if (IsProtectedReadOnlyPath(rootOut, VanillaPath))
                 {
                     WriteJson(resp, new Dictionary<string, object> { { "ok", false }, { "error", "Cannot export into read-only vanilla/workshop folder." } }, 403);
                     return;
@@ -466,22 +679,88 @@ namespace PaxFerreaStudio
                     return;
                 }
                 byte[] rawPng = Convert.FromBase64String(dataUrl.Substring(comma + 1));
-                if (!Directory.Exists(targetDir)) Directory.CreateDirectory(targetDir);
-                string safeName = Path.GetFileNameWithoutExtension(fileName);
-                string outPath = Path.Combine(targetDir, safeName + "." + (format == "png" ? "png" : "tga"));
-                if (format == "png")
+                if (!Directory.Exists(rootOut)) Directory.CreateDirectory(rootOut);
+                string ext = (format == "png") ? "png" : "tga";
+                string outPath = Path.Combine(rootOut, fileBase + "." + ext);
+
+                using (MemoryStream ms = new MemoryStream(rawPng))
+                using (Bitmap src = new Bitmap(ms))
                 {
-                    File.WriteAllBytes(outPath, rawPng);
-                }
-                else
-                {
-                    using (MemoryStream ms = new MemoryStream(rawPng))
-                    using (Bitmap bmp = new Bitmap(ms))
+                    Bitmap finalBmp = src;
+                    bool disposeFinal = false;
+                    if (outW > 0 && outH > 0 && (src.Width != outW || src.Height != outH))
                     {
-                        ImageCodec.SaveTga32(bmp, outPath);
+                        finalBmp = new Bitmap(outW, outH, PixelFormat.Format32bppArgb);
+                        disposeFinal = true;
+                        using (Graphics g = Graphics.FromImage(finalBmp))
+                        {
+                            g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                            g.SmoothingMode = SmoothingMode.HighQuality;
+                            g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+                            g.DrawImage(src, 0, 0, outW, outH);
+                        }
+                    }
+                    try
+                    {
+                        if (ext == "png") finalBmp.Save(outPath, ImageFormat.Png);
+                        else ImageCodec.SaveTga32(finalBmp, outPath);
+                    }
+                    finally
+                    {
+                        if (disposeFinal) finalBmp.Dispose();
                     }
                 }
-                WriteJson(resp, new Dictionary<string, object> { { "ok", true }, { "path", outPath } }, 200);
+
+                string relTex = "gfx/interface/" + folder.Replace('\\', '/') + "/" + fileBase + "." + ext;
+                if (registerGfx && !string.IsNullOrEmpty(ModPath) && Directory.Exists(ModPath))
+                {
+                    string gfxFile = Path.Combine(ModPath, "interface", "pax_ferrea_studio_custom.gfx");
+                    string entry = string.Format("\tspriteType = {{\n\t\tname = \"{0}\"\n\t\ttexturefile = \"{1}\"\n\t}}\n", spriteName, relTex);
+                    if (!File.Exists(gfxFile))
+                    {
+                        PdxParser.WriteUtf8NoBom(gfxFile, "spriteTypes = {\n" + entry + "}\n");
+                    }
+                    else
+                    {
+                        string existing = File.ReadAllText(gfxFile, Encoding.UTF8);
+                        if (!existing.Contains("\"" + spriteName + "\""))
+                        {
+                            int lastBrace = existing.LastIndexOf('}');
+                            if (lastBrace >= 0)
+                                existing = existing.Insert(lastBrace, entry);
+                            else
+                                existing = existing + "\nspriteTypes = {\n" + entry + "}\n";
+                            PdxParser.WriteUtf8NoBom(gfxFile, existing);
+                        }
+                    }
+                }
+
+                // Update live sprite index immediately
+                lock (_indexLock)
+                {
+                    if (_spriteIndex != null)
+                    {
+                        _spriteIndex[spriteName] = new Dictionary<string, object>
+                        {
+                            { "name", spriteName },
+                            { "type", "spriteType" },
+                            { "texturefile", relTex },
+                            { "abs_path", outPath },
+                            { "noOfFrames", 1 },
+                            { "source", "mod" },
+                            { "img_url", "/api/gfx/sprite-img?name=" + Uri.EscapeDataString(spriteName) }
+                        };
+                    }
+                }
+
+                WriteJson(resp, new Dictionary<string, object>
+                {
+                    { "ok", true },
+                    { "path", outPath },
+                    { "sprite_name", spriteName },
+                    { "texturefile", relTex },
+                    { "img_url", "/api/gfx/sprite-img?name=" + Uri.EscapeDataString(spriteName) + "&t=" + DateTime.UtcNow.Ticks }
+                }, 200);
                 return;
             }
 
@@ -662,40 +941,6 @@ namespace PaxFerreaStudio
                     { "source", source }
                 });
             }
-        }
-
-        private Dictionary<string, object> ListSprites(string filter)
-        {
-            List<Dictionary<string, object>> items = new List<Dictionary<string, object>>();
-            string[] roots = new string[] { ModPath, VanillaPath };
-            string[] tags = new string[] { "mod", "vanilla" };
-            for (int r = 0; r < roots.Length; r++)
-            {
-                if (string.IsNullOrEmpty(roots[r])) continue;
-                string iface = Path.Combine(roots[r], "interface");
-                if (!Directory.Exists(iface)) continue;
-                string[] gfxs = Directory.GetFiles(iface, "*.gfx", SearchOption.AllDirectories);
-                for (int i = 0; i < gfxs.Length && items.Count < 350; i++)
-                {
-                    try
-                    {
-                        string text = File.ReadAllText(gfxs[i], Encoding.UTF8);
-                        List<Dictionary<string, object>> parsed = PdxParser.ParseSprites(text, tags[r]);
-                        for (int j = 0; j < parsed.Count && items.Count < 350; j++)
-                        {
-                            string name = Convert.ToString(parsed[j]["name"]);
-                            string tex = Convert.ToString(parsed[j]["texturefile"]);
-                            if (!string.IsNullOrEmpty(filter) &&
-                                !name.ToLowerInvariant().Contains(filter) &&
-                                !tex.ToLowerInvariant().Contains(filter))
-                                continue;
-                            items.Add(parsed[j]);
-                        }
-                    }
-                    catch { }
-                }
-            }
-            return new Dictionary<string, object> { { "ok", true }, { "sprites", items } };
         }
     }
 }

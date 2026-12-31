@@ -14,7 +14,7 @@ using Microsoft.Win32;
 [assembly: AssemblyCompany("RespectFoxy & AntiGravity")]
 [assembly: AssemblyProduct("Pax Ferrea Studio Setup")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 RespectFoxy & AntiGravity — MIT License")]
-[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyVersion("2.0.0.0")]
 
 namespace PaxFerreaSetup
 {
@@ -44,7 +44,7 @@ namespace PaxFerreaSetup
 
         public SetupForm()
         {
-            this.Text = "Installazione — Pax Ferrea Studio v1.0.0";
+            this.Text = "Installazione — Pax Ferrea Studio v2.0.0";
             this.ClientSize = new Size(680, 480);
             this.FormBorderStyle = FormBorderStyle.FixedDialog;
             this.MaximizeBox = false;
@@ -67,7 +67,7 @@ namespace PaxFerreaSetup
             this.Controls.Add(header);
 
             Label lblTitle = new Label();
-            lblTitle.Text = "PAX FERREA STUDIO — v1.0.0";
+            lblTitle.Text = "PAX FERREA STUDIO — v2.0.0";
             lblTitle.Font = new Font("Georgia", 15f, FontStyle.Bold);
             lblTitle.ForeColor = Brass;
             lblTitle.Location = new Point(22, 14);
@@ -401,7 +401,7 @@ namespace PaxFerreaSetup
                 using (RegistryKey rk = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\PaxFerreaStudio"))
                 {
                     rk.SetValue("DisplayName", "Pax Ferrea Studio");
-                    rk.SetValue("DisplayVersion", "1.0.0");
+                    rk.SetValue("DisplayVersion", "2.0.0");
                     rk.SetValue("Publisher", "RespectFoxy & AntiGravity");
                     rk.SetValue("DisplayIcon", exePath);
                     rk.SetValue("InstallLocation", target);
