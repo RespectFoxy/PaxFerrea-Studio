@@ -496,19 +496,51 @@
           : [{ id: 'neutrality', label: 'Neutrality', color: '#c29430', pct: 100 }];
         const spirits = (detail.ideas || []).map(id => ({ id: id, name: id.replace(/_/g, ' '), modifiers: '' }));
         const focuses = (detail.focuses || []).map(f => this.normalizeFocusFromBackend(f));
+        const rawLeaders = Array.isArray(detail.leaders) ? detail.leaders : [];
+        const leaders = rawLeaders.map(ld => ({
+          id: ld.id || (newTag + '_leader'),
+          nameKey: ld.name_key || ld.id || '',
+          name: ld.name || ld.id || 'Leader',
+          ideologyGroup: ld.ideology_group || (detail.ruling_party || 'neutrality'),
+          subIdeology: ld.sub_ideology || ld.ideology_group || (detail.ruling_party || 'neutrality'),
+          portraitSprite: ld.portrait_sprite || '',
+          portraitUrl: ld.portrait_url || '',
+          traits: Array.isArray(ld.traits) ? ld.traits : [],
+          desc: ld.desc || '',
+          expire: ld.expire || '1965.1.1.1',
+          recruitedAtStart: ld.recruited !== false,
+          isActive: !!(detail.active_leader && detail.active_leader.id === ld.id)
+        }));
+        const activeLd = leaders.find(l => l.isActive) || leaders[0] || null;
+        const rawPv = Array.isArray(detail.party_variants) ? detail.party_variants : [];
+        const partyVariants = rawPv.map(pv => ({
+          id: pv.id,
+          ideology: pv.ideology || 'neutrality',
+          shortKey: pv.short_key || pv.id,
+          shortName: pv.short_name || pv.ideology || 'Party',
+          longKey: pv.long_key || (pv.id + '_long'),
+          longName: pv.long_name || pv.short_name || pv.ideology || 'Party',
+          isDefault: pv.is_default !== false
+        }));
         p.tag = newTag;
         p.name = detail.name || newTag;
         p.treeId = detail.focus_tree_id || (newTag.toLowerCase() + '_focus');
         p.nation = {
-          tag: newTag, name: detail.name || newTag, leader: 'Leader',
+          tag: newTag, name: detail.name || newTag,
+          leader: activeLd ? activeLd.name : 'Leader',
           origin: detail.origin || 'mod',
           historyRelPath: detail.history_rel_path || `history/countries/${newTag} - ${detail.name || newTag}.txt`,
           rawHistoryBase: detail.raw_history || '',
           focusRelPath: detail.focus_rel_path || `common/national_focus/${newTag.toLowerCase()}_focus.txt`,
           capital: detail.capital || 1,
           rulingIdeology: detail.ruling_party || 'neutrality',
-          subIdeology: '', color: detail.color || '#c29430',
+          subIdeology: activeLd ? activeLd.subIdeology : '',
+          color: detail.color || '#c29430',
           flagDataUrl: detail.flag_url || '',
+          portraitDataUrl: activeLd ? activeLd.portraitUrl : '',
+          leaders: leaders,
+          partyVariants: partyVariants,
+          ideologySubtypes: detail.ideology_subtypes || {},
           parties: parties, spirits: spirits,
           parliament: { title: 'Parlamento ' + newTag, totalSeats: 100, majority: 51, factions: parties.map(pt => ({ name: pt.label, color: pt.color, seats: pt.pct, inCoalition: pt.id === (detail.ruling_party || 'neutrality') })) }
         };
@@ -668,6 +700,118 @@
       updatePrev();
     },
 
+    getActiveLeader: function (nation, leaderIdOverride) {
+      const n = nation || this.project.nation || {};
+      const list = Array.isArray(n.leaders) ? n.leaders : [];
+      if (leaderIdOverride) {
+        const hit = list.find(l => l.id === leaderIdOverride);
+        if (hit) return hit;
+      }
+      return list.find(l => l.isActive)
+        || list.find(l => l.recruitedAtStart && l.ideologyGroup === n.rulingIdeology)
+        || list.find(l => l.recruitedAtStart)
+        || list[0]
+        || { id: (n.tag || 'TAG') + '_leader', name: n.leader || 'Leader', ideologyGroup: n.rulingIdeology || 'neutrality', subIdeology: n.subIdeology || n.rulingIdeology || 'neutrality', portraitUrl: n.portraitDataUrl || '', portraitSprite: '', traits: [], desc: '' };
+    },
+
+    getActiveParty: function (nation, ideology, variantIdOverride) {
+      const n = nation || this.project.nation || {};
+      const list = Array.isArray(n.partyVariants) ? n.partyVariants : [];
+      if (variantIdOverride) {
+        const hit = list.find(v => v.id === variantIdOverride);
+        if (hit) return hit;
+      }
+      const ideo = ideology || n.rulingIdeology || 'neutrality';
+      return list.find(v => v.ideology === ideo && v.isDefault)
+        || list.find(v => v.ideology === ideo)
+        || { id: (n.tag || 'TAG') + '_' + ideo + '_party', ideology: ideo, shortName: ideo.charAt(0).toUpperCase() + ideo.slice(1), longName: ideo.charAt(0).toUpperCase() + ideo.slice(1) };
+    },
+
+    buildPoliticalEffectSnippet: function (kind, opts) {
+      const o = opts || {};
+      const n = this.project.nation || {};
+      if (kind === 'promote_leader') {
+        const ld = (n.leaders || []).find(l => l.id === o.leaderId);
+        if (!ld) return '';
+        const lines = [];
+        if (!ld.recruitedAtStart) lines.push(`recruit_character = ${ld.id}`);
+        lines.push(`promote_character = { character = ${ld.id} ideology = ${ld.subIdeology || ld.ideologyGroup || 'conservatism'} }`);
+        return lines.join('\n');
+      }
+      if (kind === 'retire_leader') {
+        return o.leaderId ? `retire_character = ${o.leaderId}` : '';
+      }
+      if (kind === 'set_party_name') {
+        const pv = (n.partyVariants || []).find(v => v.id === o.partyId);
+        if (!pv) return '';
+        return `set_party_name = { ideology = ${pv.ideology} long_name = ${pv.longKey || (pv.id + '_long')} name = ${pv.shortKey || pv.id} }`;
+      }
+      if (kind === 'set_politics') {
+        return `set_politics = { ruling_party = ${o.ideology || 'democratic'} elections_allowed = ${o.elections === false ? 'no' : 'yes'} }`;
+      }
+      if (kind === 'add_popularity') {
+        const val = ((parseFloat(o.pct) || 10) / 100).toFixed(2);
+        return `add_popularity = { ideology = ${o.ideology || 'democratic'} popularity = ${val} }`;
+      }
+      return '';
+    },
+
+    mountPoliticalEffectInserter: function (containerEl, onInsertCode) {
+      if (!containerEl) return;
+      const n = this.project.nation || {};
+      const leaders = Array.isArray(n.leaders) ? n.leaders : [];
+      const pvs = Array.isArray(n.partyVariants) ? n.partyVariants : [];
+      const parties = Array.isArray(n.parties) ? n.parties : [];
+      const isEn = this.prefs.lang === 'en';
+      containerEl.innerHTML = `
+        <div class="pol-fx-bar">
+          <span class="pol-fx-lbl">${this.icon ? this.icon('crown', { size: 12 }) : ''} ${isEn ? 'Political Effect:' : 'Effetto Politico:'}</span>
+          <select class="pol-fx-kind" style="flex:1;min-width:145px">
+            <option value="promote_leader">${isEn ? 'Promote / Switch Leader' : 'Promuovi / Cambia Leader'}</option>
+            <option value="retire_leader">${isEn ? 'Retire Leader' : 'Ritira Leader'}</option>
+            <option value="set_party_name">${isEn ? 'Switch Party Name (Loc.)' : 'Cambia Nome Partito (Loc.)'}</option>
+            <option value="set_politics">${isEn ? 'Change Ruling Ideology' : 'Cambia Ideologia al Governo'}</option>
+            <option value="add_popularity">${isEn ? 'Add Party Popularity (+10%)' : 'Aggiungi Popolarità (+10%)'}</option>
+          </select>
+          <select class="pol-fx-target" style="flex:1;min-width:145px"></select>
+          <button type="button" class="btn btn-sm btn-accent pol-fx-add">${this.icon ? this.icon('plus', { size: 12 }) : '+'} ${isEn ? 'Insert' : 'Inserisci'}</button>
+        </div>
+      `;
+      const kindSel = containerEl.querySelector('.pol-fx-kind');
+      const tgtSel = containerEl.querySelector('.pol-fx-target');
+      const addBtn = containerEl.querySelector('.pol-fx-add');
+      const fillTargets = () => {
+        const k = kindSel.value;
+        if (k === 'promote_leader' || k === 'retire_leader') {
+          tgtSel.innerHTML = leaders.length
+            ? leaders.map(l => `<option value="${this.escapeHtml(l.id)}">${this.escapeHtml(l.name)} (${this.escapeHtml(l.ideologyGroup)})</option>`).join('')
+            : `<option value="">${isEn ? '(Create a leader first)' : '(Crea prima un leader)'}</option>`;
+        } else if (k === 'set_party_name') {
+          tgtSel.innerHTML = pvs.length
+            ? pvs.map(v => `<option value="${this.escapeHtml(v.id)}">[${this.escapeHtml(v.ideology)}] ${this.escapeHtml(v.shortName)} — ${this.escapeHtml(v.longName)}</option>`).join('')
+            : `<option value="">${isEn ? '(Create a party first)' : '(Crea prima un partito)'}</option>`;
+        } else {
+          tgtSel.innerHTML = (parties.length ? parties : [{ id: 'democratic', label: 'Democratic' }, { id: 'neutrality', label: 'Neutrality' }, { id: 'communism', label: 'Communism' }, { id: 'fascism', label: 'Fascism' }])
+            .map(pt => `<option value="${this.escapeHtml(pt.id)}">${this.escapeHtml(pt.label || pt.id)}</option>`).join('');
+        }
+      };
+      kindSel.onchange = fillTargets;
+      addBtn.onclick = () => {
+        const k = kindSel.value;
+        const val = tgtSel.value;
+        if (!val) return this.toast(isEn ? 'Select a target first.' : 'Seleziona prima un elemento.', 'err');
+        const snippet = this.buildPoliticalEffectSnippet(k, {
+          leaderId: val,
+          partyId: val,
+          ideology: val,
+          pct: 10,
+          elections: val === 'democratic'
+        });
+        if (snippet && onInsertCode) onInsertCode(snippet);
+      };
+      fillTargets();
+    },
+
     exportProjectJson: function () {
       const blob = new Blob([JSON.stringify(this.project, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
@@ -766,16 +910,37 @@
       const histPath = n.historyRelPath || `history/countries/${tag} - ${n.name || tag}.txt`;
       const popsBlock = (n.parties || []).map(pt => `\t${pt.id} = ${pt.pct}`).join('\n');
       const ideasList = (n.spirits || []).map(s => `\t${s.id}`).join('\n');
+      const recruitLines = (n.leaders || []).filter(l => l.recruitedAtStart).map(l => `recruit_character = ${l.id}`).join('\n');
       let histContent = '';
       if (n.origin === 'vanilla_override' && n.rawHistoryBase) {
         histContent = n.rawHistoryBase;
         histContent = histContent.replace(/capital\s*=\s*\d+/i, `capital = ${n.capital || 1}`);
         histContent = histContent.replace(/set_popularities\s*=\s*\{[^}]*\}/i, `set_popularities = {\n${popsBlock}\n}`);
+        if (recruitLines) histContent += `\n# Leaders (Pax Ferrea Studio)\n${recruitLines}\n`;
         if (ideasList) histContent += `\n# Override generato da Pax Ferrea Studio\nadd_ideas = {\n${ideasList}\n}\n`;
       } else {
-        histContent = `capital = ${n.capital || 1}\n\nset_politics = {\n\truling_party = ${n.rulingIdeology || 'neutrality'}\n\tlast_election = "1936.1.1"\n\telection_frequency = 48\n\telections_allowed = no\n}\n\nset_popularities = {\n${popsBlock}\n}\n` + (ideasList ? `\nadd_ideas = {\n${ideasList}\n}\n` : '');
+        histContent = `capital = ${n.capital || 1}\n\nset_politics = {\n\truling_party = ${n.rulingIdeology || 'neutrality'}\n\tlast_election = "1936.1.1"\n\telection_frequency = 48\n\telections_allowed = no\n}\n\nset_popularities = {\n${popsBlock}\n}\n` + (recruitLines ? `\n${recruitLines}\n` : '') + (ideasList ? `\nadd_ideas = {\n${ideasList}\n}\n` : '');
       }
       plan.push({ order: 3, group: 'Storia', path: histPath, badge: n.origin === 'vanilla_override' ? 'OVERRIDE VANILLA' : 'AGGIORNA', content: histContent });
+
+      // 2.5 Characters / Multi-Leaders file
+      if (Array.isArray(n.leaders) && n.leaders.length) {
+        let chTxt = 'characters = {\n';
+        n.leaders.forEach(ld => {
+          const sp = ld.portraitSprite || `GFX_portrait_${tag}_${(ld.name || ld.id).toLowerCase().replace(/[^a-z0-9]+/g, '_')}`;
+          chTxt += `\t${ld.id} = {\n`;
+          chTxt += `\t\tname = ${ld.nameKey || ld.id}\n`;
+          chTxt += `\t\tportraits = {\n\t\t\tcivilian = {\n\t\t\t\tlarge = "${sp}"\n\t\t\t}\n\t\t}\n`;
+          chTxt += `\t\tcountry_leader = {\n`;
+          chTxt += `\t\t\tideology = ${ld.subIdeology || ld.ideologyGroup || 'neutrality'}\n`;
+          if (ld.traits && ld.traits.length) chTxt += `\t\t\ttraits = { ${ld.traits.join(' ')} }\n`;
+          if (ld.desc) chTxt += `\t\t\tdesc = ${ld.id}_desc\n`;
+          chTxt += `\t\t\texpire = "${ld.expire || '1965.1.1.1'}"\n`;
+          chTxt += `\t\t}\n\t}\n`;
+        });
+        chTxt += '}\n';
+        plan.push({ order: 3, group: 'Personaggi', path: `common/characters/${ltag}_characters.txt`, badge: 'LEADERS', content: chTxt });
+      }
 
       // 3. Ideas / National Spirits
       if (n.spirits && n.spirits.length) {
@@ -853,6 +1018,26 @@
         const lk = f.locKey || f.id;
         if (!seen[lk]) { yml += ` ${lk}:0 "${(f.title || lk).replace(/"/g, '\\"')}"\n`; seen[lk] = true; }
         if (!seen[lk + '_desc']) { yml += ` ${lk}_desc:0 "${(f.desc || '').replace(/"/g, '\\"')}"\n`; seen[lk + '_desc'] = true; }
+      });
+      const nObj = p.nation || {};
+      (nObj.leaders || []).forEach(ld => {
+        const nk = ld.nameKey || ld.id;
+        if (!seen[nk]) { yml += ` ${nk}:0 "${(ld.name || nk).replace(/"/g, '\\"')}"\n`; seen[nk] = true; }
+        if (ld.desc && !seen[ld.id + '_desc']) { yml += ` ${ld.id}_desc:0 "${String(ld.desc).replace(/"/g, '\\"')}"\n`; seen[ld.id + '_desc'] = true; }
+      });
+      (nObj.partyVariants || []).forEach(pv => {
+        const sk = pv.shortKey || pv.id;
+        const lk = pv.longKey || (sk + '_long');
+        if (!seen[sk]) { yml += ` ${sk}:0 "${(pv.shortName || sk).replace(/"/g, '\\"')}"\n`; seen[sk] = true; }
+        if (!seen[lk]) { yml += ` ${lk}:0 "${(pv.longName || pv.shortName || lk).replace(/"/g, '\\"')}"\n`; seen[lk] = true; }
+      });
+      (p.events || []).forEach(e => {
+        if (!seen[e.id + '.t']) { yml += ` ${e.id}.t:0 "${(e.title || e.id).replace(/"/g, '\\"')}"\n`; seen[e.id + '.t'] = true; }
+        if (!seen[e.id + '.d']) { yml += ` ${e.id}.d:0 "${(e.desc || '').replace(/"/g, '\\"')}"\n`; seen[e.id + '.d'] = true; }
+        (e.options || []).forEach((o, i) => {
+          const ok = `${e.id}.${String.fromCharCode(97 + i)}`;
+          if (!seen[ok]) { yml += ` ${ok}:0 "${(o.name || ok).replace(/"/g, '\\"')}"\n`; seen[ok] = true; }
+        });
       });
       files[`localisation/english/${tag.toLowerCase()}_l_english.yml`] = yml;
       return files;

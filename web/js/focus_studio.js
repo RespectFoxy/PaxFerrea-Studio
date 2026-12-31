@@ -524,6 +524,7 @@
                       <button class="btn btn-accent btn-sm" id="ef-add-btn">＋</button>
                     </div>
                     ${selFx.labels.length ? `<div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px">${selFx.labels.map(item => `<span class="focus-fx-pill" style="display:inline-flex;align-items:center;gap:4px">${item.label} <button class="icon-btn fc-rm-fx" data-idx="${item.idx}" style="width:15px;height:15px;font-size:0.62rem;padding:0">✕</button></span>`).join('')}</div>` : ''}
+                    <div id="fc-pol-fx-mount"></div>
                     ${(!isAdv && selFx.hasComplex) ? `<div style="font-size:0.74rem;color:var(--text-muted);padding:6px 8px;border-radius:6px;background:rgba(212,175,99,0.08);border:1px solid rgba(212,175,99,0.28)">Questo focus contiene effetti avanzati di gioco. Passa alla modalità <strong>Avanzata</strong> per modificare il codice Clausewitz.</div>` : ''}
                     ${isAdv ? `<textarea id="fc-rew" rows="6">${PFS.escapeHtml(sel.reward || '')}</textarea>` : ''}
                   </div>
@@ -548,6 +549,14 @@
     bind('fc-link-or', () => { linkMode = linkMode === 'prereq_or' ? null : 'prereq_or'; window.renderFocusView(root); });
     bind('fc-link-ex', () => { linkMode = linkMode === 'excl' ? null : 'excl'; window.renderFocusView(root); });
     bind('fc-fit', () => { cam = { x: 80, y: 40, zoom: 1 }; applyCam(); });
+    if (sel && PFS.mountPoliticalEffectInserter) {
+      PFS.mountPoliticalEffectInserter(document.getElementById('fc-pol-fx-mount'), (snippet) => {
+        sel.reward = ((sel.reward || '').trimEnd() ? (sel.reward.trimEnd() + '\n') : '') + snippet;
+        PFS.save();
+        PFS.toast(PFS.prefs.lang === 'en' ? 'Political effect added to focus!' : 'Effetto politico aggiunto al focus!', 'ok');
+        window.renderFocusView(root);
+      });
+    }
     bind('fc-add', () => {
       const id = PFS.project.tag.toLowerCase() + '_focus_' + (p.focuses.length + 1);
       p.focuses.push({ id, title: 'Nuovo Focus', icon: '⭐', sprite: 'GFX_goal_generic_construct_civ_factory', x: 0, y: p.focuses.length % 4, cost: 10, desc: '', prerequisites: [], mutually_exclusive: [], reward: 'add_political_power = 50' });

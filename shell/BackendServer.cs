@@ -1846,6 +1846,218 @@ namespace PaxFerreaStudio
 
             string flagUrl = ResolveFlagUrl(tag, ruling);
 
+            // --- v6.1.0: Parse ideology subtypes, recruited characters, country leaders & localized party variants ---
+            Dictionary<string, string> loc = EnsureLocCache();
+            HashSet<string> recruitedChars = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (!string.IsNullOrEmpty(rawHistory))
+            {
+                foreach (Match rm in Regex.Matches(rawHistory, @"recruit_character\s*=\s*([A-Za-z0-9_]+)"))
+                {
+                    recruitedChars.Add(rm.Groups[1].Value.Trim());
+                }
+            }
+
+            Dictionary<string, List<string>> ideologySubtypes = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+            Dictionary<string, string> subToGroup = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            for (int r = 0; r < roots.Length; r++)
+            {
+                if (string.IsNullOrEmpty(roots[r])) continue;
+                string idDir = Path.Combine(roots[r], "common", "ideologies");
+                if (!Directory.Exists(idDir)) continue;
+                string[] idFiles;
+                try { idFiles = Directory.GetFiles(idDir, "*.txt"); } catch { continue; }
+                for (int fi = 0; fi < idFiles.Length; fi++)
+                {
+                    try
+                    {
+                        PdxNode idRoot = PdxParser.Parse(File.ReadAllText(idFiles[fi], Encoding.UTF8));
+                        PdxNode ideologiesNode = idRoot.GetChild("ideologies");
+                        if (ideologiesNode == null || ideologiesNode.Children == null) continue;
+                        for (int ci = 0; ci < ideologiesNode.Children.Count; ci++)
+                        {
+                            PdxNode grp = ideologiesNode.Children[ci];
+                            if (!grp.IsBlock || string.IsNullOrEmpty(grp.Key)) continue;
+                            if (!ideologySubtypes.ContainsKey(grp.Key)) ideologySubtypes[grp.Key] = new List<string>();
+                            PdxNode typesNode = grp.GetChild("types");
+                            if (typesNode != null && typesNode.Children != null)
+                            {
+                                for (int ti = 0; ti < typesNode.Children.Count; ti++)
+                                {
+                                    PdxNode tn = typesNode.Children[ti];
+                                    if (!string.IsNullOrEmpty(tn.Key) && !ideologySubtypes[grp.Key].Contains(tn.Key))
+                                    {
+                                        ideologySubtypes[grp.Key].Add(tn.Key);
+                                        if (!subToGroup.ContainsKey(tn.Key)) subToGroup[tn.Key] = grp.Key;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    catch { }
+                }
+                if (ideologySubtypes.Count > 0) break;
+            }
+
+            List<Dictionary<string, object>> leaders = new List<Dictionary<string, object>>();
+            HashSet<string> seenChars = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            for (int r = 0; r < roots.Length; r++)
+            {
+                if (string.IsNullOrEmpty(roots[r])) continue;
+                string chDir = Path.Combine(roots[r], "common", "characters");
+                if (!Directory.Exists(chDir)) continue;
+                string[] chFiles;
+                try { chFiles = Directory.GetFiles(chDir, "*.txt"); } catch { continue; }
+                for (int fi = 0; fi < chFiles.Length; fi++)
+                {
+                    string fn = Path.GetFileNameWithoutExtension(chFiles[fi]);
+                    bool relevantName = fn.StartsWith(tag, StringComparison.OrdinalIgnoreCase);
+                    string txt = "";
+                    try { txt = File.ReadAllText(chFiles[fi], Encoding.UTF8); } catch { continue; }
+                    if (!relevantName)
+                    {
+                        bool anyMatch = false;
+                        foreach (string rc in recruitedChars)
+                        {
+                            if (txt.IndexOf(rc, StringComparison.OrdinalIgnoreCase) >= 0) { anyMatch = true; break; }
+                        }
+                        if (!anyMatch) continue;
+                    }
+                    try
+                    {
+                        PdxNode cRoot = PdxParser.Parse(txt);
+                        PdxNode charsNode = cRoot.GetChild("characters");
+                        if (charsNode == null || charsNode.Children == null) continue;
+                        for (int ci = 0; ci < charsNode.Children.Count; ci++)
+                        {
+                            PdxNode ch = charsNode.Children[ci];
+                            if (!ch.IsBlock || string.IsNullOrEmpty(ch.Key)) continue;
+                            string cid = ch.Key;
+                            bool isRecruited = recruitedChars.Contains(cid);
+                            if (!isRecruited && !cid.StartsWith(tag + "_", StringComparison.OrdinalIgnoreCase)) continue;
+                            if (seenChars.Contains(cid)) continue;
+
+                            PdxNode cl = ch.GetChild("country_leader");
+                            if (cl == null) continue;
+
+                            seenChars.Add(cid);
+                            string nameKey = ch.GetString("name", cid);
+                            string dispName = (loc.ContainsKey(nameKey) && !string.IsNullOrEmpty(loc[nameKey])) ? loc[nameKey] : nameKey;
+                            string portraitSprite = "";
+                            PdxNode portraits = ch.GetChild("portraits");
+                            if (portraits != null)
+                            {
+                                PdxNode civ = portraits.GetChild("civilian");
+                                if (civ != null) portraitSprite = civ.GetString("large", "");
+                                if (string.IsNullOrEmpty(portraitSprite))
+                                {
+                                    PdxNode army = portraits.GetChild("army");
+                                    if (army != null) portraitSprite = army.GetString("large", "");
+                                }
+                            }
+                            portraitSprite = (portraitSprite ?? "").Trim().Trim('"');
+                            string portraitUrl = "";
+                            if (portraitSprite.StartsWith("GFX_", StringComparison.OrdinalIgnoreCase))
+                                portraitUrl = "/api/gfx/sprite-img?name=" + Uri.EscapeDataString(portraitSprite);
+                            else if (!string.IsNullOrEmpty(portraitSprite))
+                                portraitUrl = "/api/gfx/image?rel=" + Uri.EscapeDataString(portraitSprite.Replace('\\', '/'));
+
+                            string subIdeo = cl.GetString("ideology", ruling);
+                            string grpIdeo = subToGroup.ContainsKey(subIdeo) ? subToGroup[subIdeo] : ruling;
+                            string expire = cl.GetString("expire", "1965.1.1.1");
+                            string descKey = cl.GetString("desc", "");
+                            string descVal = (!string.IsNullOrEmpty(descKey) && loc.ContainsKey(descKey)) ? loc[descKey] : descKey;
+                            List<string> traits = new List<string>();
+                            PdxNode trNode = cl.GetChild("traits");
+                            if (trNode != null && trNode.Children != null)
+                            {
+                                for (int ti = 0; ti < trNode.Children.Count; ti++)
+                                {
+                                    string tv = (trNode.Children[ti].Value ?? trNode.Children[ti].Key ?? "").Trim();
+                                    if (!string.IsNullOrEmpty(tv)) traits.Add(tv);
+                                }
+                            }
+
+                            leaders.Add(new Dictionary<string, object>
+                            {
+                                { "id", cid },
+                                { "name_key", nameKey },
+                                { "name", dispName },
+                                { "ideology_group", grpIdeo },
+                                { "sub_ideology", subIdeo },
+                                { "portrait_sprite", portraitSprite },
+                                { "portrait_url", portraitUrl },
+                                { "traits", traits },
+                                { "desc", descVal },
+                                { "expire", expire },
+                                { "recruited", isRecruited },
+                                { "is_country_leader", true }
+                            });
+                        }
+                    }
+                    catch { }
+                }
+            }
+
+            Dictionary<string, object> activeLeader = null;
+            for (int i = 0; i < leaders.Count; i++)
+            {
+                bool rec = Convert.ToBoolean(leaders[i]["recruited"]);
+                string grp = Convert.ToString(leaders[i]["ideology_group"]);
+                if (rec && string.Equals(grp, ruling, StringComparison.OrdinalIgnoreCase)) { activeLeader = leaders[i]; break; }
+            }
+            if (activeLeader == null)
+            {
+                for (int i = 0; i < leaders.Count; i++)
+                {
+                    if (Convert.ToBoolean(leaders[i]["recruited"])) { activeLeader = leaders[i]; break; }
+                }
+            }
+            if (activeLeader == null && leaders.Count > 0) activeLeader = leaders[0];
+
+            List<Dictionary<string, object>> partyVariants = new List<Dictionary<string, object>>();
+            HashSet<string> seenPartyKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            HashSet<string> partyIdeos = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (string pk in pops.Keys) partyIdeos.Add(pk);
+            foreach (string pk in ideologySubtypes.Keys) partyIdeos.Add(pk);
+            foreach (string idGrp in partyIdeos)
+            {
+                string sk = tag + "_" + idGrp + "_party";
+                string lk = sk + "_long";
+                string sn = loc.ContainsKey(sk) ? loc[sk] : (idGrp.Substring(0, 1).ToUpperInvariant() + idGrp.Substring(1));
+                string ln = loc.ContainsKey(lk) ? loc[lk] : sn;
+                seenPartyKeys.Add(sk);
+                partyVariants.Add(new Dictionary<string, object>
+                {
+                    { "id", sk },
+                    { "ideology", idGrp },
+                    { "short_key", sk },
+                    { "short_name", sn },
+                    { "long_key", lk },
+                    { "long_name", ln },
+                    { "is_default", true }
+                });
+            }
+            Regex customPartyRe = new Regex("^" + Regex.Escape(tag) + "_([a-z_]+)_party_([a-z0-9_]+)$", RegexOptions.IgnoreCase);
+            foreach (KeyValuePair<string, string> kv in loc)
+            {
+                if (kv.Key.EndsWith("_long", StringComparison.OrdinalIgnoreCase)) continue;
+                Match pm = customPartyRe.Match(kv.Key);
+                if (!pm.Success) continue;
+                if (seenPartyKeys.Contains(kv.Key)) continue;
+                seenPartyKeys.Add(kv.Key);
+                string lk = kv.Key + "_long";
+                partyVariants.Add(new Dictionary<string, object>
+                {
+                    { "id", kv.Key },
+                    { "ideology", pm.Groups[1].Value },
+                    { "short_key", kv.Key },
+                    { "short_name", kv.Value },
+                    { "long_key", lk },
+                    { "long_name", loc.ContainsKey(lk) ? loc[lk] : kv.Value },
+                    { "is_default", false }
+                });
+            }
+
             return new Dictionary<string, object>
             {
                 { "ok", true },
@@ -1861,7 +2073,11 @@ namespace PaxFerreaStudio
                 { "ideas", ideas },
                 { "flag_url", flagUrl },
                 { "focus_tree_id", treeId },
-                { "focuses", focuses }
+                { "focuses", focuses },
+                { "leaders", leaders },
+                { "active_leader", activeLeader },
+                { "party_variants", partyVariants },
+                { "ideology_subtypes", ideologySubtypes }
             };
         }
 

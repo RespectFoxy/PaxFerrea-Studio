@@ -16,7 +16,7 @@
   };
 
   const SECTION_META = {
-    nation:   { label: 'Nazione',        prefixes: ['history/countries/', 'common/ideas/', 'common/countries/', 'common/country_tags/'] },
+    nation:   { label: 'Nazione',        prefixes: ['history/countries/', 'common/characters/', 'common/ideas/', 'common/countries/', 'common/country_tags/', 'localisation/'] },
     focus:    { label: 'Focus Tree',     prefixes: ['common/national_focus/', 'localisation/'] },
     events:   { label: 'Eventi/Dec.',    prefixes: ['events/', 'common/decisions/'] },
     loc:      { label: 'Localizzazione', prefixes: ['localisation/'] },

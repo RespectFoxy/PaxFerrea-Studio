@@ -1304,6 +1304,102 @@ button.card strong,
   cursor: grab;
 }
 .map-canvas-wrap:active { cursor: grabbing; }
+/* === v6.1.0 Multi-Leader Roster, Authentic Portrait Frame & Political Effect Inserter === */
+.hoi4-portrait-frame {
+  width: 96px;
+  height: 129px;
+  border-radius: 6px;
+  border: 2px solid #d4af63;
+  background: linear-gradient(180deg, #1b2232 0%, #0d121c 100%);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  color: var(--text-dim);
+}
+.hoi4-portrait-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.leader-roster-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 280px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+.leader-roster-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 9px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-0);
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+  transition: all 140ms var(--ease);
+}
+.leader-roster-item:hover { border-color: var(--border-strong); background: var(--bg-2); }
+.leader-roster-item.active { border-color: var(--accent); background: var(--accent-soft); }
+.leader-thumb-sm {
+  width: 34px;
+  height: 46px;
+  border-radius: 4px;
+  border: 1px solid var(--border-strong);
+  background: #0d131f;
+  overflow: hidden;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  color: var(--text-dim);
+}
+.leader-thumb-sm img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pol-fx-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 9px;
+  margin: 6px 0;
+  border-radius: var(--radius-sm);
+  background: rgba(212, 175, 99, 0.08);
+  border: 1px solid rgba(212, 175, 99, 0.35);
+}
+.pol-fx-lbl {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--accent-2);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.party-var-row {
+  display: grid;
+  grid-template-columns: 118px 1fr 1fr auto;
+  gap: 6px;
+  align-items: center;
+  padding: 7px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-0);
+  border: 1px solid var(--border);
+  margin-bottom: 6px;
+}
+.party-var-row small { font-size: 0.65rem; color: var(--text-dim); display: block; }
+.ev-opt-card {
+  padding: 9px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-0);
+  border: 1px solid var(--border);
+  margin-bottom: 8px;
+}
 .map-tooltip {
   position: fixed;
   pointer-events: none;

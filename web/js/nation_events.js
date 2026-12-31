@@ -40,66 +40,98 @@
     return `<svg viewBox="0 0 400 205" style="width:100%;max-width:440px;margin:0 auto;display:block">${dots.join('')}</svg>`;
   }
 
+  let _selLeaderIdx = 0;
+  let _leaderFilter = 'all';
+  let _partyFilter = 'all';
+  let _previewLeaderId = '';
+  let _previewPartyId = '';
+
   window.renderNationView = function (root) {
     const n = PFS.project.nation;
     const parl = n.parliament || (n.parliament = { title: 'Parlamento', totalSeats: 100, majority: 51, factions: [] });
     const spirits = n.spirits || (n.spirits = []);
+    const leaders = Array.isArray(n.leaders) ? n.leaders : (n.leaders = []);
+    const partyVariants = Array.isArray(n.partyVariants) ? n.partyVariants : (n.partyVariants = []);
+    const ideos = (n.parties || []).map(p => p.id);
+    if (!ideos.length) ideos.push('democratic', 'neutrality', 'communism', 'fascism');
+    const isEn = PFS.prefs.lang === 'en';
+    const ic = (name, sz) => PFS.icon ? PFS.icon(name, { size: sz || 14 }) : '';
+
+    const activeLd = PFS.getActiveLeader ? PFS.getActiveLeader(n, _previewLeaderId) : { name: n.leader || 'Leader', ideologyGroup: n.rulingIdeology, subIdeology: n.subIdeology || '', portraitUrl: n.portraitDataUrl || '', traits: [] };
+    const pvIdeo = activeLd.ideologyGroup || n.rulingIdeology || 'neutrality';
+    const activePv = PFS.getActiveParty ? PFS.getActiveParty(n, pvIdeo, _previewPartyId) : { shortName: pvIdeo, longName: pvIdeo };
+    const activePortrait = activeLd.portraitUrl || n.portraitDataUrl || '';
+
     const coalitionSeats = parl.factions.filter(f => f.inCoalition).reduce((s, f) => s + (parseInt(f.seats, 10) || 0), 0);
     const totalSeats = parl.factions.reduce((s, f) => s + (parseInt(f.seats, 10) || 0), 0) || 1;
     const maj = Math.floor(totalSeats / 2) + 1;
 
+    const filteredLeaders = _leaderFilter === 'all' ? leaders : leaders.filter(l => l.ideologyGroup === _leaderFilter);
+    if (_selLeaderIdx >= filteredLeaders.length) _selLeaderIdx = Math.max(0, filteredLeaders.length - 1);
+    const selLeader = filteredLeaders[_selLeaderIdx] || null;
+    const filteredParties = _partyFilter === 'all' ? partyVariants : partyVariants.filter(v => v.ideology === _partyFilter);
+    const subMap = n.ideologySubtypes || {};
+    const subOptionsFor = (grp) => (Array.isArray(subMap[grp]) && subMap[grp].length) ? subMap[grp] : [grp];
+
     root.innerHTML = `
       <div class="gui-context-banner" style="margin-bottom:14px">
         <div style="display:flex;align-items:center;gap:12px">
-          <span class="ns-flag" style="width:46px;height:30px;background:${n.color}">${n.flagDataUrl ? `<img src="${n.flagDataUrl}">` : PFS.escapeHtml(n.tag)}</span>
-          <div><strong>[${PFS.escapeHtml(n.tag)}] ${PFS.escapeHtml(n.name)}</strong><div style="font-size:0.78rem;color:var(--text-muted)">Capitale: Stato ${n.capital || 1} · Leader: ${PFS.escapeHtml(n.leader)}</div></div>
+          <span class="ns-flag" style="width:46px;height:30px;background:${n.color}">${n.flagDataUrl ? `<img src="${n.flagDataUrl}" alt="">` : PFS.escapeHtml(n.tag)}</span>
+          <div><strong>[${PFS.escapeHtml(n.tag)}] ${PFS.escapeHtml(n.name)}</strong><div style="font-size:0.78rem;color:var(--text-muted)">${isEn ? 'Capital: State' : 'Capitale: Stato'} ${n.capital || 1} · ${isEn ? 'Leader' : 'Leader'}: ${PFS.escapeHtml(activeLd.name || n.leader)} · ${leaders.length} ${isEn ? 'leaders' : 'leader'} · ${partyVariants.length} ${isEn ? 'parties' : 'partiti'}</div></div>
         </div>
-        <button class="btn btn-accent btn-sm" id="nt-switch">🌍 Cambia / Carica Nazione</button>
+        <button class="btn btn-accent btn-sm" id="nt-switch">${ic('globe', 14)} ${isEn ? 'Change / Load Nation' : 'Cambia / Carica Nazione'}</button>
       </div>
       <div class="grid-2">
         <div class="card">
-          <h3>Anteprima Pannello Politica HOI4</h3>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+            <h3 style="margin:0">${isEn ? 'HOI4 Politics Panel Preview' : 'Anteprima Pannello Politica HOI4'}</h3>
+            <div style="display:flex;gap:5px;flex-wrap:wrap">
+              <select id="nt-pv-leader" title="${isEn ? 'Simulate government leader' : 'Simula leader al governo'}" style="width:auto;max-width:170px;padding:4px 7px;font-size:0.74rem">
+                <option value="">${isEn ? 'Active Leader' : 'Leader Attuale'}</option>
+                ${leaders.map(l => `<option value="${PFS.escapeHtml(l.id)}" ${_previewLeaderId===l.id?'selected':''}>${PFS.escapeHtml(l.name)} (${PFS.escapeHtml(l.ideologyGroup)})</option>`).join('')}
+              </select>
+              <select id="nt-pv-party" title="${isEn ? 'Simulate localized party' : 'Simula partito localizzato'}" style="width:auto;max-width:170px;padding:4px 7px;font-size:0.74rem">
+                <option value="">${isEn ? 'Default Party' : 'Partito Predefinito'}</option>
+                ${partyVariants.map(v => `<option value="${PFS.escapeHtml(v.id)}" ${_previewPartyId===v.id?'selected':''}>[${PFS.escapeHtml(v.ideology)}] ${PFS.escapeHtml(v.shortName)}</option>`).join('')}
+              </select>
+            </div>
+          </div>
           <div class="hoi4-politics-preview">
-            <div style="display:flex;gap:14px;align-items:center;margin-bottom:10px">
-              <div style="width:74px;height:48px;border-radius:4px;border:2px solid #d4af63;background:${n.color};display:grid;place-items:center;font-weight:900;color:#fff;overflow:hidden">${n.flagDataUrl ? `<img src="${n.flagDataUrl}" style="width:100%;height:100%;object-fit:cover">` : PFS.escapeHtml(n.tag)}</div>
-              <div style="flex:1">
-                <div style="font-family:var(--font-display);font-size:1.15rem;color:#f3deb0">${PFS.escapeHtml(n.name)}</div>
-                <div style="font-size:0.82rem;color:#9eb0ca">Leader: <strong>${PFS.escapeHtml(n.leader)}</strong> · ${PFS.escapeHtml(n.rulingIdeology)}</div>
+            <div style="display:flex;gap:14px;align-items:flex-start;margin-bottom:10px">
+              <div class="hoi4-portrait-frame">
+                ${activePortrait ? `<img src="${activePortrait}" alt="" onerror="this.style.display='none'">` : ic('user', 36)}
               </div>
-              <div>${`<div id="nt-pie-wrap">${pieSvg(n.parties || [])}</div>`}</div>
+              <div style="flex:1;min-width:0">
+                <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+                  <div style="width:54px;height:35px;border-radius:3px;border:1px solid #d4af63;background:${n.color};display:grid;place-items:center;font-weight:900;color:#fff;overflow:hidden;flex-shrink:0">${n.flagDataUrl ? `<img src="${n.flagDataUrl}" style="width:100%;height:100%;object-fit:cover">` : PFS.escapeHtml(n.tag)}</div>
+                  <div style="font-family:var(--font-display);font-size:1.12rem;color:#f3deb0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${PFS.escapeHtml(n.name)}</div>
+                </div>
+                <div style="font-size:0.86rem;color:#eef2f8;font-weight:700">${PFS.escapeHtml(activeLd.name || n.leader)}</div>
+                <div style="font-size:0.76rem;color:#d4af63;margin:2px 0">${PFS.escapeHtml(activePv.longName || activePv.shortName || pvIdeo)}${activePv.shortName && activePv.shortName !== activePv.longName ? ` (${PFS.escapeHtml(activePv.shortName)})` : ''}</div>
+                <div style="font-size:0.72rem;color:#9eb0ca">${PFS.escapeHtml(pvIdeo)}${activeLd.subIdeology && activeLd.subIdeology !== pvIdeo ? ` · ${PFS.escapeHtml(activeLd.subIdeology)}` : ''}</div>
+                ${(activeLd.traits && activeLd.traits.length) ? `<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px">${activeLd.traits.map(tr => `<span class="pill pill-subtle" style="font-size:0.65rem;padding:1px 6px">${PFS.escapeHtml(tr)}</span>`).join('')}</div>` : ''}
+              </div>
+              <div style="flex-shrink:0"><div id="nt-pie-wrap">${pieSvg(n.parties || [])}</div></div>
             </div>
             <div id="nt-party-pills" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">
               ${(n.parties || []).map(p => `<span class="pill" style="background:rgba(255,255,255,0.06);border:1px solid ${p.color};color:${p.color}">${PFS.escapeHtml(p.label)} ${p.pct}%</span>`).join('')}
             </div>
-            <div style="font-size:0.74rem;color:#9eb0ca">Spiriti Nazionali: ${spirits.length ? spirits.map(s => `<span class="pill pill-warn" style="margin-right:4px">${PFS.escapeHtml(s.name || s.id)}</span>`).join('') : 'nessuno'}</div>
+            <div style="font-size:0.74rem;color:#9eb0ca">${isEn ? 'National Spirits:' : 'Spiriti Nazionali:'} ${spirits.length ? spirits.map(s => `<span class="pill pill-warn" style="margin-right:4px">${PFS.escapeHtml(s.name || s.id)}</span>`).join('') : (isEn ? 'none' : 'nessuno')}</div>
           </div>
 
           <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;margin-bottom:8px">
-            <h3 style="margin:0">Identità &amp; Partiti</h3>
-            <button class="btn btn-sm" id="nt-norm-100" title="Normalizza automaticamente le percentuali al 100% esatto">⚖ Bilancia al 100%</button>
+            <h3 style="margin:0">${isEn ? 'Identity & Parties' : 'Identità & Partiti'}</h3>
+            <button class="btn btn-sm" id="nt-norm-100" title="${isEn ? 'Balance party popularities to exactly 100%' : 'Normalizza automaticamente le percentuali al 100% esatto'}">${ic('scale', 13)} ${isEn ? 'Balance to 100%' : 'Bilancia al 100%'}</button>
           </div>
-          <p style="font-size:0.75rem;color:var(--text-muted);margin:0 0 8px">Modifica nome, leader, colore e popolarità dei partiti. In HOI4 la somma dei partiti deve fare esattamente <strong>100%</strong>.</p>
+          <p style="font-size:0.75rem;color:var(--text-muted);margin:0 0 8px">${isEn ? 'In HOI4 party popularities must sum to exactly' : 'In HOI4 la somma dei partiti deve fare esattamente'} <strong>100%</strong>.</p>
           <div class="grid-3">
             <div class="field"><label>TAG</label><input id="nt-tag" type="text" maxlength="3" value="${PFS.escapeHtml(n.tag)}"></div>
-            <div class="field"><label>Capitale (ID)</label><input id="nt-cap" type="number" value="${n.capital || 1}"></div>
-            <div class="field"><label>Colore Mappa</label><input id="nt-col" type="color" value="${n.color}"></div>
+            <div class="field"><label>${isEn ? 'Capital (ID)' : 'Capitale (ID)'}</label><input id="nt-cap" type="number" value="${n.capital || 1}"></div>
+            <div class="field"><label>${isEn ? 'Map Colour' : 'Colore Mappa'}</label><input id="nt-col" type="color" value="${n.color}"></div>
           </div>
           <div class="grid-2">
-            <div class="field"><label>Nome Nazione</label><input id="nt-name" type="text" value="${PFS.escapeHtml(n.name)}"></div>
-            <div class="field"><label>Leader</label><input id="nt-leader" type="text" value="${PFS.escapeHtml(n.leader)}"></div>
-          </div>
-          <div style="display:flex;gap:10px;align-items:center;padding:8px;border-radius:8px;background:rgba(255,255,255,0.03);border:1px solid var(--border);margin-bottom:10px">
-            <div style="width:52px;height:70px;border-radius:5px;border:1px solid var(--accent);background:#0d131f;overflow:hidden;flex-shrink:0;display:grid;place-items:center;font-size:1.3rem">
-              ${n.portraitDataUrl ? `<img src="${n.portraitDataUrl}" style="width:100%;height:100%;object-fit:cover">` : '👤'}
-            </div>
-            <div style="flex:1;min-width:0">
-              <strong style="font-size:0.78rem;color:var(--accent-2)">👤 Ritratto Leader (156×210 TGA 32-bit)</strong>
-              <div style="font-size:0.68rem;color:var(--text-dim);margin:2px 0 6px">Carica qualsiasi immagine: verrà ritagliata e registrata automaticamente nel file <code>.gfx</code>.</div>
-              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-                <input id="pt-file" type="file" accept="image/*" style="flex:1;min-width:130px;font-size:0.72rem">
-                <button class="btn btn-accent btn-sm" id="pt-convert">✨ Converti TGA 156×210</button>
-              </div>
-            </div>
+            <div class="field"><label>${isEn ? 'Nation Name' : 'Nome Nazione'}</label><input id="nt-name" type="text" value="${PFS.escapeHtml(n.name)}"></div>
+            <div class="field"><label>${isEn ? 'Ruling Leader (Display)' : 'Leader Attuale (Display)'}</label><input id="nt-leader" type="text" value="${PFS.escapeHtml(n.leader)}"></div>
           </div>
           ${(n.parties || []).map((p, i) => `
             <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
@@ -109,11 +141,95 @@
               <strong style="width:38px;text-align:right;font-size:0.8rem">${p.pct}%</strong>
             </div>
           `).join('')}
+
+          <!-- Multi-Leader Roster & Editor -->
+          <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border)">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+              <h3 style="margin:0">${ic('users', 15)} ${isEn ? 'Country Leaders Roster' : 'Roster Leader Nazionali'} (${leaders.length})</h3>
+              <button class="btn btn-accent btn-sm" id="ld-add">${ic('plus', 13)} ${isEn ? 'New Leader' : 'Nuovo Leader'}</button>
+            </div>
+            <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px">
+              <button class="subtab ${_leaderFilter==='all'?'active':''}" data-lf="all" style="padding:3px 9px;font-size:0.72rem">${isEn ? 'All' : 'Tutti'}</button>
+              ${ideos.map(id => `<button class="subtab ${_leaderFilter===id?'active':''}" data-lf="${PFS.escapeHtml(id)}" style="padding:3px 9px;font-size:0.72rem">${PFS.escapeHtml(id)}</button>`).join('')}
+            </div>
+            <div class="leader-roster-list" style="margin-bottom:10px">
+              ${filteredLeaders.map((ld, idx) => `
+                <button class="leader-roster-item ${idx===_selLeaderIdx?'active':''}" data-li="${idx}">
+                  <span class="leader-thumb-sm">${ld.portraitUrl ? `<img src="${ld.portraitUrl}" alt="" onerror="this.style.display='none'">` : ic('user', 16)}</span>
+                  <span style="flex:1;min-width:0">
+                    <strong style="display:block;font-size:0.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${PFS.escapeHtml(ld.name)}</strong>
+                    <small style="font-size:0.68rem;color:var(--text-dim)">${PFS.escapeHtml(ld.subIdeology || ld.ideologyGroup)}</small>
+                  </span>
+                  <span class="pill ${ld.recruitedAtStart?'pill-ok':'pill-subtle'}" style="font-size:0.64rem;padding:1px 6px">${ld.recruitedAtStart ? (isEn ? 'Start' : 'Inizio') : 'Event/Focus'}</span>
+                  ${ld.isActive ? `<span class="pill pill-warn" style="font-size:0.64rem;padding:1px 6px">${isEn ? 'Active' : 'Attuale'}</span>` : ''}
+                </button>
+              `).join('') || `<p style="color:var(--text-dim);font-size:0.8rem;margin:4px 0">${isEn ? 'No leaders in this ideology yet. Click "+ New Leader" to create one.' : 'Nessun leader per questa ideologia. Clicca "Nuovo Leader" per crearne uno.'}</p>`}
+            </div>
+            ${selLeader ? `
+              <div style="padding:10px;border-radius:var(--radius-sm);background:var(--bg-0);border:1px solid var(--border)">
+                <div class="grid-2">
+                  <div class="field"><label>Character ID</label><input id="ld-id" type="text" value="${PFS.escapeHtml(selLeader.id)}"></div>
+                  <div class="field"><label>${isEn ? 'Localized Name' : 'Nome Localizzato'}</label><input id="ld-name" type="text" value="${PFS.escapeHtml(selLeader.name)}"></div>
+                  <div class="field"><label>${isEn ? 'Ideology Group' : 'Gruppo Ideologia'}</label><select id="ld-grp">${ideos.map(id => `<option value="${PFS.escapeHtml(id)}" ${selLeader.ideologyGroup===id?'selected':''}>${PFS.escapeHtml(id)}</option>`).join('')}</select></div>
+                  <div class="field"><label>${isEn ? 'Sub-Ideology' : 'Sotto-Ideologia'}</label><select id="ld-sub">${subOptionsFor(selLeader.ideologyGroup).map(s => `<option value="${PFS.escapeHtml(s)}" ${selLeader.subIdeology===s?'selected':''}>${PFS.escapeHtml(s)}</option>`).join('')}</select></div>
+                  <div class="field"><label>${isEn ? 'Traits (comma-separated)' : 'Tratti (separati da virgola)'}</label><input id="ld-traits" type="text" value="${PFS.escapeHtml((selLeader.traits || []).join(', '))}"></div>
+                  <div class="field"><label>${isEn ? 'Expire Date' : 'Data Scadenza'}</label><input id="ld-exp" type="text" value="${PFS.escapeHtml(selLeader.expire || '1965.1.1.1')}"></div>
+                </div>
+                <div class="field"><label>${isEn ? 'Biography / Description (Loc.)' : 'Biografia / Descrizione (Loc.)'}</label><textarea id="ld-desc" rows="2">${PFS.escapeHtml(selLeader.desc || '')}</textarea></div>
+                <label style="display:flex;align-items:center;gap:8px;font-size:0.78rem;margin:6px 0 10px;cursor:pointer">
+                  <input id="ld-rec" type="checkbox" ${selLeader.recruitedAtStart?'checked':''}>
+                  <span>${isEn ? 'Recruited at game start (recruit_character)' : 'Reclutato a inizio partita (recruit_character)'}</span>
+                </label>
+                <div style="display:flex;gap:8px;align-items:center;padding:8px;border-radius:8px;background:rgba(255,255,255,0.03);border:1px solid var(--border);margin-bottom:8px">
+                  <div style="width:46px;height:62px;border-radius:4px;border:1px solid var(--accent);background:#0d131f;overflow:hidden;flex-shrink:0;display:grid;place-items:center">
+                    ${selLeader.portraitUrl ? `<img src="${selLeader.portraitUrl}" style="width:100%;height:100%;object-fit:cover">` : ic('user', 20)}
+                  </div>
+                  <div style="flex:1;min-width:0">
+                    <strong style="font-size:0.76rem;color:var(--accent-2)">${isEn ? 'Leader Portrait (156×210 32-bit TGA)' : 'Ritratto Leader (156×210 TGA 32-bit)'}</strong>
+                    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:4px">
+                      <input id="pt-file" type="file" accept="image/*" style="flex:1;min-width:120px;font-size:0.72rem">
+                      <button class="btn btn-accent btn-sm" id="pt-convert">${ic('upload', 12)} ${isEn ? 'Convert TGA' : 'Converti TGA'}</button>
+                    </div>
+                  </div>
+                </div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap">
+                  <button class="btn btn-sm btn-accent" id="ld-set-active">${ic('check', 13)} ${isEn ? 'Set as Active Leader' : 'Imposta come Leader Attuale'}</button>
+                  <div style="flex:1"></div>
+                  <button class="btn btn-sm btn-danger" id="ld-del">${ic('trash', 13)} ${isEn ? 'Delete' : 'Elimina'}</button>
+                </div>
+              </div>
+            ` : ''}
+          </div>
         </div>
 
         <div style="display:flex;flex-direction:column;gap:14px">
+          <!-- Multi-Party & Localisation Manager -->
           <div class="card">
-            <h3 style="margin:0 0 8px">🏳 Bandiere Nazionali (3 Formati HOI4) &amp; Insegne Divisioni</h3>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+              <h3 style="margin:0">${ic('flag', 15)} ${isEn ? 'Localized Parties & Variants' : 'Partiti Localizzati & Varianti'} (${partyVariants.length})</h3>
+              <button class="btn btn-accent btn-sm" id="pv-add">${ic('plus', 13)} ${isEn ? 'New Party Variant' : 'Nuovo Partito'}</button>
+            </div>
+            <p style="font-size:0.74rem;color:var(--text-muted);margin:0 0 8px">${isEn ? 'Create multiple localized parties per ideology (e.g. 10 different Democratic parties) and switch them via Events, Decisions, or Focuses using set_party_name.' : 'Crea più partiti localizzati per la stessa ideologia (es. 10 partiti democratici diversi) e cambiali con Eventi, Decisioni o Focus tramite set_party_name.'}</p>
+            <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px">
+              <button class="subtab ${_partyFilter==='all'?'active':''}" data-pf="all" style="padding:3px 9px;font-size:0.72rem">${isEn ? 'All' : 'Tutti'}</button>
+              ${ideos.map(id => `<button class="subtab ${_partyFilter===id?'active':''}" data-pf="${PFS.escapeHtml(id)}" style="padding:3px 9px;font-size:0.72rem">${PFS.escapeHtml(id)}</button>`).join('')}
+            </div>
+            <div style="max-height:260px;overflow-y:auto;padding-right:4px">
+              ${filteredParties.map(pv => `
+                <div class="party-var-row" data-pvid="${PFS.escapeHtml(pv.id)}">
+                  <select class="pv-ideo" data-pvid="${PFS.escapeHtml(pv.id)}" style="padding:4px 6px;font-size:0.74rem">
+                    ${ideos.map(id => `<option value="${PFS.escapeHtml(id)}" ${pv.ideology===id?'selected':''}>${PFS.escapeHtml(id)}</option>`).join('')}
+                  </select>
+                  <div><small>${PFS.escapeHtml(pv.shortKey)}</small><input class="pv-short" data-pvid="${PFS.escapeHtml(pv.id)}" type="text" value="${PFS.escapeHtml(pv.shortName)}" placeholder="Short" style="padding:4px 6px;font-size:0.76rem"></div>
+                  <div><small>${PFS.escapeHtml(pv.longKey)}</small><input class="pv-long" data-pvid="${PFS.escapeHtml(pv.id)}" type="text" value="${PFS.escapeHtml(pv.longName)}" placeholder="Long name" style="padding:4px 6px;font-size:0.76rem"></div>
+                  <button class="icon-btn pv-del" data-pvid="${PFS.escapeHtml(pv.id)}" title="${isEn ? 'Delete' : 'Elimina'}">${ic('close', 13)}</button>
+                </div>
+              `).join('') || `<p style="color:var(--text-dim);font-size:0.8rem">${isEn ? 'No party variants yet.' : 'Nessuna variante partito.'}</p>`}
+            </div>
+          </div>
+
+          <div class="card">
+            <h3 style="margin:0 0 8px">${ic('flag', 15)} ${isEn ? 'National Flags (3 HOI4 Sizes) & Division Icons' : 'Bandiere Nazionali (3 Formati HOI4) & Insegne Divisioni'}</h3>
             <p style="font-size:0.78rem;color:var(--text-muted);margin:0 0 8px">Anteprima reale delle bandiere di <strong>${PFS.escapeHtml(n.tag)}</strong> (Mod / Vanilla) e spiegazione d'uso in gioco. Importa qualsiasi immagine per generare automaticamente i <strong>3 TGA 32-bit</strong>.</p>
             <div id="na-flags-sizes" class="flag-size-grid" style="margin-bottom:10px">
               <div class="flag-size-box"><div style="font-size:0.7rem;color:var(--text-dim)">Caricamento bandiere...</div></div>
@@ -265,21 +381,110 @@
     if (ptBtn) ptBtn.onclick = () => {
       const fi = document.getElementById('pt-file');
       const f = fi && fi.files ? fi.files[0] : null;
-      if (!f) return PFS.toast('Seleziona prima un\'immagine per il ritratto del leader.', 'err');
+      if (!f) return PFS.toast(isEn ? 'Select an image for the leader portrait first.' : 'Seleziona prima un\'immagine per il ritratto del leader.', 'err');
+      const targetName = selLeader ? (selLeader.name || selLeader.id) : (n.leader || 'leader');
       const reader = new FileReader();
       reader.onload = async ev => {
         const res = await fetch('/api/gfx/convert-portrait', {
           method: 'POST',
-          body: JSON.stringify({ data_url: ev.target.result, tag: n.tag, name: n.leader || 'leader' })
+          body: JSON.stringify({ data_url: ev.target.result, tag: n.tag, name: targetName })
         }).then(r => r.json());
         if (res && res.ok) {
-          n.portraitDataUrl = res.img_url;
+          if (selLeader) {
+            selLeader.portraitSprite = res.sprite;
+            selLeader.portraitUrl = res.img_url;
+            if (selLeader.isActive) n.portraitDataUrl = res.img_url;
+          } else {
+            n.portraitDataUrl = res.img_url;
+          }
           PFS.save(); window.renderNationView(root);
-          PFS.toast(`Ritratto salvato (156×210 TGA): ${res.sprite}`, 'ok');
-        } else PFS.toast((res && res.error) || 'Errore conversione ritratto', 'err');
+          PFS.toast(`Portrait saved (156×210 TGA): ${res.sprite}`, 'ok');
+        } else PFS.toast((res && res.error) || 'Portrait conversion error', 'err');
       };
       reader.readAsDataURL(f);
     };
+
+    // Preview simulation dropdowns
+    const pvLd = document.getElementById('nt-pv-leader');
+    if (pvLd) pvLd.onchange = e => { _previewLeaderId = e.target.value; window.renderNationView(root); };
+    const pvPt = document.getElementById('nt-pv-party');
+    if (pvPt) pvPt.onchange = e => { _previewPartyId = e.target.value; window.renderNationView(root); };
+
+    // Multi-Leader Roster bindings
+    root.querySelectorAll('[data-lf]').forEach(b => b.onclick = () => { _leaderFilter = b.dataset.lf; _selLeaderIdx = 0; window.renderNationView(root); });
+    root.querySelectorAll('[data-li]').forEach(b => b.onclick = () => { _selLeaderIdx = parseInt(b.dataset.li, 10) || 0; window.renderNationView(root); });
+    const ldAdd = document.getElementById('ld-add');
+    if (ldAdd) ldAdd.onclick = () => {
+      if (PFS.snapshot) PFS.snapshot();
+      const grp = _leaderFilter === 'all' ? (n.rulingIdeology || 'democratic') : _leaderFilter;
+      const idx = leaders.length + 1;
+      leaders.push({
+        id: `${n.tag}_leader_${idx}`,
+        nameKey: `${n.tag}_leader_${idx}`,
+        name: isEn ? `New Leader ${idx}` : `Nuovo Leader ${idx}`,
+        ideologyGroup: grp,
+        subIdeology: (subOptionsFor(grp)[0] || grp),
+        portraitSprite: '', portraitUrl: '', traits: [], desc: '', expire: '1965.1.1.1',
+        recruitedAtStart: false, isActive: false
+      });
+      _selLeaderIdx = (_leaderFilter === 'all' ? leaders.length : leaders.filter(l => l.ideologyGroup === _leaderFilter).length) - 1;
+      PFS.save(); window.renderNationView(root);
+    };
+    if (selLeader) {
+      const bLd = (id, fn) => { const el = document.getElementById(id); if (el) el.onchange = () => { fn(el); PFS.save(); window.renderNationView(root); }; };
+      bLd('ld-id', el => { selLeader.id = el.value.trim(); selLeader.nameKey = selLeader.id; });
+      bLd('ld-name', el => { selLeader.name = el.value; if (selLeader.isActive) n.leader = el.value; });
+      bLd('ld-grp', el => { selLeader.ideologyGroup = el.value; selLeader.subIdeology = subOptionsFor(el.value)[0] || el.value; });
+      bLd('ld-sub', el => { selLeader.subIdeology = el.value; });
+      bLd('ld-traits', el => { selLeader.traits = el.value.split(',').map(s => s.trim()).filter(Boolean); });
+      bLd('ld-exp', el => { selLeader.expire = el.value.trim() || '1965.1.1.1'; });
+      bLd('ld-desc', el => { selLeader.desc = el.value; });
+      bLd('ld-rec', el => { selLeader.recruitedAtStart = el.checked; });
+      const ldAct = document.getElementById('ld-set-active');
+      if (ldAct) ldAct.onclick = () => {
+        leaders.forEach(l => l.isActive = false);
+        selLeader.isActive = true;
+        selLeader.recruitedAtStart = true;
+        n.leader = selLeader.name;
+        n.rulingIdeology = selLeader.ideologyGroup;
+        n.subIdeology = selLeader.subIdeology;
+        if (selLeader.portraitUrl) n.portraitDataUrl = selLeader.portraitUrl;
+        _previewLeaderId = '';
+        PFS.save(); PFS.applyPrefs(); window.renderNationView(root);
+        PFS.toast(isEn ? `${selLeader.name} set as active leader.` : `${selLeader.name} impostato come leader attuale.`, 'ok');
+      };
+      const ldDel = document.getElementById('ld-del');
+      if (ldDel) ldDel.onclick = () => {
+        const gi = leaders.indexOf(selLeader);
+        if (gi >= 0) leaders.splice(gi, 1);
+        _selLeaderIdx = 0;
+        PFS.save(); window.renderNationView(root);
+      };
+    }
+
+    // Multi-Party Variant bindings
+    root.querySelectorAll('[data-pf]').forEach(b => b.onclick = () => { _partyFilter = b.dataset.pf; window.renderNationView(root); });
+    const pvAdd = document.getElementById('pv-add');
+    if (pvAdd) pvAdd.onclick = () => {
+      if (PFS.snapshot) PFS.snapshot();
+      const grp = _partyFilter === 'all' ? (n.rulingIdeology || 'democratic') : _partyFilter;
+      const num = partyVariants.filter(v => v.ideology === grp).length + 1;
+      const sk = `${n.tag}_${grp}_party_var${num}`;
+      partyVariants.push({
+        id: sk, ideology: grp, shortKey: sk, shortName: `Party ${num}`,
+        longKey: sk + '_long', longName: `Localized Party Variant ${num}`, isDefault: false
+      });
+      PFS.save(); window.renderNationView(root);
+    };
+    const findPv = (id) => partyVariants.find(v => v.id === id);
+    root.querySelectorAll('.pv-ideo').forEach(el => el.onchange = () => { const v = findPv(el.dataset.pvid); if (v) { v.ideology = el.value; PFS.save(); window.renderNationView(root); } });
+    root.querySelectorAll('.pv-short').forEach(el => el.onchange = () => { const v = findPv(el.dataset.pvid); if (v) { v.shortName = el.value; PFS.save(); } });
+    root.querySelectorAll('.pv-long').forEach(el => el.onchange = () => { const v = findPv(el.dataset.pvid); if (v) { v.longName = el.value; PFS.save(); } });
+    root.querySelectorAll('.pv-del').forEach(el => el.onclick = () => {
+      const idx = partyVariants.findIndex(v => v.id === el.dataset.pvid);
+      if (idx >= 0) partyVariants.splice(idx, 1);
+      PFS.save(); window.renderNationView(root);
+    });
     const divBtn = document.getElementById('div-convert');
     if (divBtn) divBtn.onclick = () => {
       const fi = document.getElementById('div-file');
@@ -402,6 +607,24 @@
             <div class="field"><label>Titolo</label><input id="ev-title" type="text" value="${PFS.escapeHtml(ev.title)}"></div>
           </div>
           <div class="field"><label>Testo (§G...§! §R...§! §Y...§!)</label><textarea id="ev-desc" rows="2">${PFS.escapeHtml(ev.desc)}</textarea></div>
+          <div style="margin-top:10px;border-top:1px solid var(--border);padding-top:10px">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+              <strong style="font-size:0.82rem;color:var(--accent-2)">${PFS.prefs.lang === 'en' ? 'Event Options & Political Effects' : 'Opzioni Evento & Effetti Politici'}</strong>
+              <button class="btn btn-sm btn-accent" id="ev-opt-add">+ ${PFS.prefs.lang === 'en' ? 'Add Option' : 'Aggiungi Opzione'}</button>
+            </div>
+            <div id="ev-opts-editor">
+              ${(ev.options || []).map((o, oi) => `
+                <div class="ev-opt-card" data-oi="${oi}">
+                  <div style="display:flex;gap:6px;align-items:center;margin-bottom:5px">
+                    <input type="text" class="ev-opt-name" data-oi="${oi}" value="${PFS.escapeHtml(o.name || '')}" placeholder="Option text" style="flex:1">
+                    <button class="icon-btn ev-opt-del" data-oi="${oi}">✕</button>
+                  </div>
+                  <div class="ev-opt-pol-fx" data-oi="${oi}"></div>
+                  <textarea class="ev-opt-eff" data-oi="${oi}" rows="2" placeholder="Clausewitz effect...">${PFS.escapeHtml(o.effect || '')}</textarea>
+                </div>
+              `).join('')}
+            </div>
+          </div>
         </div>
 
         <div class="card">
@@ -452,6 +675,7 @@
             <div class="field"><label>Durata (giorni)</label><input id="dc-days" type="number" value="${dec.days}"></div>
           </div>
           <div class="field"><label>Descrizione</label><textarea id="dc-desc" rows="2">${PFS.escapeHtml(dec.desc)}</textarea></div>
+          <div id="dc-pol-fx-mount"></div>
           <div class="field"><label>Effetto Clausewitz</label><textarea id="dc-eff" rows="2">${PFS.escapeHtml(dec.effect)}</textarea></div>
         </div>
       </div>
@@ -534,6 +758,47 @@
     bindDc('dc-cost', v => dec.cost = parseInt(v, 10) || 0);
     bindDc('dc-days', v => dec.days = parseInt(v, 10) || 0);
     bindDc('dc-desc', v => dec.desc = v);
-    bind('dc-eff', v => dec.effect = v);
+    const bindDcEff = document.getElementById('dc-eff');
+    if (bindDcEff) bindDcEff.oninput = () => { dec.effect = bindDcEff.value; saveSoon(); };
+
+    // Mount Political Effect Inserters on Event Options & Decisions
+    if (PFS.mountPoliticalEffectInserter) {
+      PFS.mountPoliticalEffectInserter(document.getElementById('dc-pol-fx-mount'), (snippet) => {
+        dec.effect = (dec.effect ? dec.effect.trimEnd() + '\n' : '') + snippet;
+        if (bindDcEff) bindDcEff.value = dec.effect;
+        PFS.save();
+        PFS.toast(PFS.prefs.lang === 'en' ? 'Political effect added to decision!' : 'Effetto politico aggiunto alla decisione!', 'ok');
+      });
+      root.querySelectorAll('.ev-opt-pol-fx').forEach(slot => {
+        const oi = parseInt(slot.dataset.oi, 10);
+        PFS.mountPoliticalEffectInserter(slot, (snippet) => {
+          const opt = ev.options[oi];
+          if (!opt) return;
+          opt.effect = (opt.effect ? opt.effect.trimEnd() + '\n' : '') + snippet;
+          const ta = root.querySelector(`.ev-opt-eff[data-oi="${oi}"]`);
+          if (ta) ta.value = opt.effect;
+          PFS.save();
+          PFS.toast(PFS.prefs.lang === 'en' ? 'Political effect added to event option!' : 'Effetto politico aggiunto all\'opzione!', 'ok');
+        });
+      });
+    }
+    const evOptAdd = document.getElementById('ev-opt-add');
+    if (evOptAdd) evOptAdd.onclick = () => {
+      ev.options = ev.options || [];
+      ev.options.push({ name: 'Option ' + (ev.options.length + 1), effect: '' });
+      PFS.save(); window.renderEventsView(root);
+    };
+    root.querySelectorAll('.ev-opt-name').forEach(el => el.oninput = () => {
+      const oi = parseInt(el.dataset.oi, 10);
+      if (ev.options[oi]) { ev.options[oi].name = el.value; saveSoon(); }
+    });
+    root.querySelectorAll('.ev-opt-eff').forEach(el => el.oninput = () => {
+      const oi = parseInt(el.dataset.oi, 10);
+      if (ev.options[oi]) { ev.options[oi].effect = el.value; saveSoon(); }
+    });
+    root.querySelectorAll('.ev-opt-del').forEach(el => el.onclick = () => {
+      const oi = parseInt(el.dataset.oi, 10);
+      if (ev.options.length > 1) { ev.options.splice(oi, 1); PFS.save(); window.renderEventsView(root); }
+    });
   };
 })();

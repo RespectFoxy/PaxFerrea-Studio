@@ -1,5 +1,20 @@
 # Changelog — Pax Ferrea Studio
 
+## v6.1.0 — 2026-12-31 (Multi-Leader Roster, Localized Parties & Political Effect Builder)
+### 🇮🇹 Novità principali (Italiano)
+- **Anteprima Pannello Politica HOI4 autentica:** mostra il **ritratto reale 156×210** del leader attuale (caricato dalla Mod o da HOI4 Vanilla), nome lungo/breve del partito al governo, ideologia, sotto-ideologia e tratti. Aggiunti due selettori live per **simulare qualsiasi leader o partito** senza alterare i dati iniziali.
+- **Roster Multi-Leader & Editor completo (`common/characters/`):** carica automaticamente tutti i personaggi `country_leader` dal file `common/characters/` e consente di creare leader illimitati per ogni ideologia, con ID, nome localizzato, gruppo/sotto-ideologia, tratti, data di scadenza, biografia, flag `recruit_character` (inizio partita vs solo evento/focus) e **ritratto TGA 156×210 dedicato** per ogni singolo leader.
+- **Gestore Partiti Localizzati Multipli:** crea più varianti localizzate per ogni ideologia (es. 10 partiti democratici diversi) con chiavi brevi e lunghe esportate automaticamente in UTF-8 con BOM (`.yml`).
+- **Inserimento rapido di Effetti Politici in Eventi, Decisioni e Focus:** barra visuale integrata in tutte e tre le sezioni per inserire con 1 clic `promote_character`, `recruit_character`, `retire_character`, `set_party_name`, `set_politics` e `add_popularity`.
+- **Editor Opzioni Evento completo:** aggiunta gestione di più opzioni per ogni evento con testo localizzato ed effetti politici dedicati.
+
+### 🇬🇧 What's New (English UK)
+- **Authentic HOI4 Politics Panel Preview:** displays the real **156×210 portrait** of the active leader (from Mod or Vanilla), ruling party long/short name, ideology, sub-ideology, and traits. Includes live simulation dropdowns to preview **any leader or localized party** without changing starting data.
+- **Multi-Leader Roster & Full Editor (`common/characters/`):** automatically parses `country_leader` characters from `common/characters/` and lets you create unlimited leaders per ideology with ID, localized name, ideology group/sub-ideology, traits, expire date, bio, `recruit_character` toggle (game start vs event/focus-only), and a **dedicated 156×210 TGA portrait** per leader.
+- **Multiple Localized Parties Manager:** create unlimited localized party variants per ideology (e.g. 10 different Democratic parties) with short/long keys automatically exported to UTF-8 BOM `.yml`.
+- **1-Click Political Effect Builder in Events, Decisions & Focuses:** visual inserter bar in all three editors to add `promote_character`, `recruit_character`, `retire_character`, `set_party_name`, `set_politics`, and `add_popularity`.
+- **Full Event Options Editor:** create and edit multiple options per event with localized labels and dedicated political effects.
+
 ## v6.0.0 — 2026-12-31 (Total UI Overhaul, Full Customisation, Pro Icons & 100% EN i18n)
 ### 🇮🇹 Novità principali (Italiano)
 - **Overhaul grafico totale e fix sidebar compressa:** layout della barra laterale compressa (`68px`) ridisegnato con logo e pulsante menu impilati verticalmente e pulsanti centrati, eliminando definitivamente i tagli visivi sui bordi.
