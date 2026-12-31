@@ -1,5 +1,16 @@
 # Changelog — Pax Ferrea Studio
 
+## v6.5.0 — 2026-12-31 (Private Link-Only Invites, Editable Invite Instructions & Final Focus Crispness Fix)
+### 🇮🇹 Novità principali (Italiano)
+- **Privacy & Inviti solo tramite link privato:** rimosso qualsiasi nome di cartella preimpostato dal codice (`My_Shared_HOI4_Mod`). Chi scarica Pax Ferrea Studio da GitHub **non ha alcun accesso automatico** alle tue mod su Drive.
+- **Pannello Istruzioni Invito Personalizzabili:** in **Collabora → Live & Invito** puoi inserire il tuo link privato Google Drive, modificare liberamente il testo delle istruzioni per gli amici (con reminder "Aggiungi scorciatoia a Drive" per 0 byte di quota) e copiarlo con 1 clic.
+- **Fix definitivo nitidezza Focus in hover:** rimossi `z-index` in hover sul nodo, `backdrop-filter: blur` dalla toolbar e `scale(1)` a zoom 100% per impedire a WebView2 di sfocare i focus.
+
+### 🇬🇧 What's New (English UK)
+- **Private link-only collaboration & zero auto-access:** removed hardcoded default folder names (`My_Shared_HOI4_Mod`). Downloading Pax Ferrea Studio from GitHub **never grants automatic access** to your Drive mods.
+- **Editable Invite Instructions panel:** in **Collaborate → Live & Invite**, paste your private Google Drive link, customise the invite message freely (including the 0-byte "Add shortcut to Drive" reminder), and copy in 1 click.
+- **Final Focus hover sharpness fix:** removed hover `z-index` layer promotion, toolbar `backdrop-filter: blur`, and redundant `scale(1)` at 100% zoom so WebView2 renders focus text crisp at all times.
+
 ## v6.4.0 — 2026-12-31 (Zero Hover Blur on Focus Nodes & Modder / AI Dev Notes Board)
 ### 🇮🇹 Novità principali (Italiano)
 - **Fix sfocatura sui Focus al passaggio del mouse:** rimossi `filter: brightness(...)`, `will-change: transform` e `translate3d` frazionario nel canvas Focus Studio; ora il testo e le icone rimangono perfettamente nitidi anche in hover e durante il trascinamento.

@@ -3331,7 +3331,7 @@ namespace PaxFerreaStudio
         {
             string mode = body.ContainsKey("mode") ? Convert.ToString(body["mode"]) : "use_existing";
             string targetDir = ResolveSmartFolderPath(body.ContainsKey("target_dir") ? Convert.ToString(body["target_dir"]).Trim() : "");
-            string folderName = body.ContainsKey("folder_name") ? Convert.ToString(body["folder_name"]).Trim() : "PaxFerrea_Mod_Condivisa";
+            string folderName = body.ContainsKey("folder_name") ? Convert.ToString(body["folder_name"]).Trim() : "My_Shared_HOI4_Mod";
             bool openExplorer = body.ContainsKey("open_explorer") && Convert.ToBoolean(body["open_explorer"]);
 
             if (string.IsNullOrEmpty(targetDir) || !Directory.Exists(targetDir))
@@ -3343,7 +3343,7 @@ namespace PaxFerreaStudio
                 if (string.IsNullOrEmpty(ModPath) || !Directory.Exists(ModPath))
                     return new Dictionary<string, object> { { "ok", false }, { "error", "Seleziona prima la tua Mod nel Mod Hub." } };
                 string safe = Regex.Replace(folderName, @"[^A-Za-z0-9_\- ]", "_").Trim();
-                if (string.IsNullOrEmpty(safe)) safe = "PaxFerrea_Mod_Condivisa";
+                if (string.IsNullOrEmpty(safe)) safe = "My_Shared_HOI4_Mod";
                 dest = Path.Combine(targetDir, safe);
                 // Prevent collaborators from duplicating an already-shared mod onto their own Google Drive
                 if (!Directory.Exists(Path.Combine(dest, ".pf_collab")))

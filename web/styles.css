@@ -499,7 +499,7 @@ textarea { font-family: var(--font-mono); font-size: 0.82rem; resize: vertical; 
   position: absolute; top: 10px; left: 10px; z-index: 5;
   display: flex; flex-wrap: wrap; gap: 6px;
   background: var(--surface-glass); padding: 6px; border-radius: var(--radius-sm);
-  border: 1px solid var(--border); backdrop-filter: blur(8px);
+  border: 1px solid var(--border); background: var(--bg-1);
 }
 .inspector { display: flex; flex-direction: column; gap: 10px; overflow-y: auto; padding-right: 4px; }
 
@@ -815,8 +815,8 @@ textarea { font-family: var(--font-mono); font-size: 0.82rem; resize: vertical; 
   align-items: center;
   cursor: grab;
   user-select: none;
+  -webkit-font-smoothing: subpixel-antialiased;
 }
-.hoi4-node-plate:hover { z-index: 8; }
 .hoi4-node-plate:hover .hoi4-plate-body {
   border-color: var(--accent-2);
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.25);

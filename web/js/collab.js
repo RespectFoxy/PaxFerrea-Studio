@@ -6,7 +6,9 @@
     userId: 'u_' + Math.random().toString(36).slice(2, 9),
     userName: 'Modder',
     color: '#d4af63',
-    sharedModPath: ''
+    sharedModPath: '',
+    inviteLink: '',
+    inviteTemplate: ''
   };
   try {
     const saved = localStorage.getItem(STORE_KEY);
@@ -363,6 +365,23 @@
             <button class="btn btn-sm" id="cl-rerun">🧭 Wizard</button>
             <span class="pill ${prefs.enabled ? 'pill-ok' : 'pill-subtle'}">${prefs.enabled ? '● Online (' + state.peers.length + ')' : '○ In pausa'}</span>
           </div>
+          <div style="background:rgba(63,207,142,0.1);border:1px solid rgba(63,207,142,0.4);border-radius:8px;padding:8px 10px;margin-bottom:10px;font-size:0.76rem;line-height:1.4">
+            <strong style="color:var(--ok)">🔒 Privacy &amp; Accesso Riservato:</strong> chi scarica Pax Ferrea Studio da GitHub <strong>NON</strong> ha alcun accesso automatico alle tue mod. Solo le persone autorizzate con il tuo link privato Google Drive (o email Editor) possono entrare nella cartella condivisa.
+          </div>
+          <div class="card" style="padding:10px;margin-bottom:10px">
+            <div class="field" style="margin-bottom:6px">
+              <label>Link Privato Google Drive (solo per collaboratori autorizzati)</label>
+              <input id="cl-invite-link" type="text" value="${PFS.escapeHtml(prefs.inviteLink || '')}" placeholder="https://drive.google.com/drive/folders/...">
+            </div>
+            <div class="field" style="margin-bottom:6px">
+              <label>Istruzioni Invito Personalizzabili</label>
+              <textarea id="cl-invite-text" rows="4" style="font-size:0.75rem">${PFS.escapeHtml(prefs.inviteTemplate || `Ciao! Lavoriamo insieme alla Mod HOI4 con Pax Ferrea Studio:\n1. Apri il link privato Google Drive qui sotto (solo autorizzati): ${prefs.inviteLink || '[INSERISCI LINK PRIVATO]'}\n2. Clicca "Aggiungi scorciatoia a Drive" (occupa 0 byte sul tuo spazio!).\n3. Apri Pax Ferrea Studio → clicca "Collabora" → "Mi hanno invitato" e seleziona la cartella.\n4. Inserisci il tuo nome e attiva Collaborazione Live!`)}</textarea>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <button class="btn btn-sm btn-accent" id="cl-copy-inv-custom">📋 Copia Istruzioni &amp; Link</button>
+              <button class="btn btn-sm" id="cl-reset-inv">↺ Ripristina Testo Base</button>
+            </div>
+          </div>
           ${prefs.sharedModPath ? `<div style="font-size:0.74rem;color:var(--text-muted);margin-bottom:8px">Cartella condivisa attiva: <code>${PFS.escapeHtml(prefs.sharedModPath)}</code></div>` : ''}
           <div class="card" style="padding:10px;margin-bottom:10px">
             <strong style="font-size:0.82rem;color:var(--accent-2)">Collaboratori attivi ora</strong>
@@ -566,7 +585,22 @@
       state.activeModalRefresh = () => {
         if (!document.body.contains(modal)) { state.activeModalRefresh = null; return; }
         const ae = document.activeElement;
-        if (step === 4 && (!ae || (ae.tagName !== 'INPUT' && ae.tagName !== 'SELECT'))) draw();
+        if (step === 4 && (!ae || (ae.tagName !== 'INPUT' && ae.tagName !== 'SELECT' && ae.tagName !== 'TEXTAREA'))) draw();
+      };
+      const invLink = modal.querySelector('#cl-invite-link');
+      const invTxt = modal.querySelector('#cl-invite-text');
+      if (invLink) invLink.oninput = () => { prefs.inviteLink = invLink.value; savePrefs(); };
+      if (invTxt) invTxt.oninput = () => { prefs.inviteTemplate = invTxt.value; savePrefs(); };
+      const cpCustom = modal.querySelector('#cl-copy-inv-custom');
+      if (cpCustom && invTxt) cpCustom.onclick = () => {
+        navigator.clipboard && navigator.clipboard.writeText(invTxt.value);
+        PFS.toast('Istruzioni personalizzate copiate!', 'ok');
+      };
+      const rstInv = modal.querySelector('#cl-reset-inv');
+      if (rstInv) rstInv.onclick = () => {
+        prefs.inviteTemplate = '';
+        savePrefs();
+        draw();
       };
       const cp = modal.querySelector('#cl-copy-inv');
       if (cp) cp.onclick = () => {
