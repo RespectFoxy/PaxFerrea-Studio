@@ -394,7 +394,13 @@
       modal.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { activeCat = b.dataset.cat; draw(); });
       modal.querySelectorAll('.fx-pick').forEach(b => b.onclick = () => { selId = b.dataset.id; draw(); });
       const sEl = modal.querySelector('#fx-search');
-      sEl.oninput = () => { q = sEl.value; draw(); modal.querySelector('#fx-search').focus(); };
+      sEl.oninput = () => {
+        const pos = sEl.selectionStart || 0;
+        q = sEl.value;
+        draw();
+        const nf = modal.querySelector('#fx-search');
+        if (nf) { nf.focus(); try { nf.setSelectionRange(pos, pos); } catch (_) {} }
+      };
       modal.querySelectorAll('.fx-fld').forEach(el => {
         el.oninput = () => { vals[el.dataset.k] = el.value; updatePrev(); };
         el.onchange = () => { vals[el.dataset.k] = el.value; updatePrev(); };

@@ -1,5 +1,16 @@
 # Changelog — Pax Ferrea Studio
 
+## v6.9.0 — 2026-12-31 (Fix Backwards Typing, Spirits Tab 1 Layout & Active Toggle Chips)
+### 🇮🇹 Novità principali (Italiano)
+- **Fix scrittura al contrario nei campi di ricerca:** corretto il ripristino del cursore (`setSelectionRange`) nella ricerca del **Catalogo Effetti** e negli **Spiriti Nazionali**, così scrivere parole procede sempre da sinistra verso destra.
+- **Fix layout scheda «Identità & Icona» negli Spiriti Nazionali:** chiuso correttamente il contenitore a griglia così il campo **Icona Sprite**, **Costo di Rimozione**, **Attivo a inizio partita** e **Descrizione Localizzata** sono perfettamente allineati e a tutta larghezza.
+- **Chip Condizioni ON/OFF in «Regole & Trigger»:** le condizioni di *Attivo solo se* (`available`) e *Si rimuove automaticamente se* (`cancel`) ora mostrano chiaramente lo stato attivo (evidenziate con `✓`) e si attivano/disattivano con un solo clic.
+
+### 🇬🇧 What's New (English UK)
+- **Fixed backwards typing in search boxes:** preserved caret position via `setSelectionRange` in the **Effect Composer** and **National Spirits** search fields so typing always moves left-to-right.
+- **Fixed National Spirits «Identity & Icon» layout:** closed the grid container properly so **Icon Sprite**, **Removal Cost**, **Active at Game Start**, and **Localized Description** align cleanly at full width.
+- **Interactive ON/OFF Condition Toggle Chips:** `available` and `cancel` condition chips in **Rules & Triggers** now highlight clearly with `✓` when active and toggle on/off in 1 click.
+
 ## v6.8.0 — 2026-12-31 (Visual Icon-Rich Rules, Conditions & Plain-Language National Spirits)
 ### 🇮🇹 Novità principali (Italiano)
 - **Addio campi vuoti tecnici in Spiriti Nazionali:** la scheda **Regole & Trigger** è stata ridisegnata con **card visuali a icone** e **interruttori a 3 stati (`—` / `✓ Sì` / `✕ No`)** per ogni permesso diplomatico (creare fazioni, entrare in fazioni, inviare volontari, creare puppet, dichiarare guerra, imporre governo, abbassare tensione), spiegate in linguaggio semplice.

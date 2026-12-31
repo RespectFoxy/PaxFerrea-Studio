@@ -269,14 +269,13 @@
                   <div class="field"><label>Spirit ID (Clausewitz)</label><input id="spv-id" type="text" value="${PFS.escapeHtml(sel.id)}"></div>
                   <div class="field"><label>${isEn ? 'Localized Name (.yml)' : 'Nome Localizzato (.yml)'}</label><input id="spv-name" type="text" value="${PFS.escapeHtml(sel.name || '')}"></div>
                 </div>
-                <div class="grid-3">
-                  <div class="field" style="grid-column:span 2">
-                    <label>${isEn ? 'Icon Sprite (picture)' : 'Icona Sprite (picture)'}</label>
-                    <div style="display:flex;gap:6px">
-                      <input id="spv-pic" type="text" value="${PFS.escapeHtml(sel.picture || '')}">
-                      <button class="btn btn-sm btn-accent" id="spv-pick-gfx">${ic('image', 13)} ${isEn ? 'Pick GFX' : 'Scegli GFX'}</button>
-                    </div>
+                <div class="field">
+                  <label>${isEn ? 'Icon Sprite (picture)' : 'Icona Sprite (picture)'}</label>
+                  <div style="display:flex;gap:8px">
+                    <input id="spv-pic" type="text" value="${PFS.escapeHtml(sel.picture || '')}" style="flex:1">
+                    <button class="btn btn-sm btn-accent" id="spv-pick-gfx">${ic('image', 13)} ${isEn ? 'Pick GFX' : 'Scegli GFX'}</button>
                   </div>
+                </div>
                 <div class="grid-2" style="margin-bottom:8px">
                   <div class="field">
                     <label>${isEn ? 'Removal Cost (how to remove it)' : 'Costo di Rimozione (come si toglie)'}</label>
@@ -358,14 +357,20 @@
                     <strong style="font-size:0.8rem;color:var(--accent-2)">${ic('check', 13)} ${isEn ? 'Stay Active When (available)' : 'Attivo solo se (available)'}</strong>
                     <div style="font-size:0.7rem;color:var(--text-dim);margin:2px 0 6px">${isEn ? 'Click a chip to add a condition:' : 'Clicca per aggiungere una condizione:'}</div>
                     <div style="display:flex;flex-wrap:wrap;gap:4px">
-                      ${COND_PRESETS.map(c => `<button type="button" class="btn btn-sm spv-cond-add" data-tgt="available" data-code="${PFS.escapeHtml(c.code)}" style="padding:2px 7px;font-size:0.68rem">+ ${PFS.escapeHtml(isEn ? c.en : c.it)}</button>`).join('')}
+                      ${COND_PRESETS.map(c => {
+                        const isOn = String(sel.available || '').includes(c.code);
+                        return `<button type="button" class="btn btn-sm spv-cond-add ${isOn?'btn-accent':''}" data-tgt="available" data-code="${PFS.escapeHtml(c.code)}" style="padding:2px 7px;font-size:0.68rem">${isOn?'✓ ':'+ '}${PFS.escapeHtml(isEn ? c.en : c.it)}</button>`;
+                      }).join('')}
                     </div>
                   </div>
                   <div class="card" style="padding:10px">
                     <strong style="font-size:0.8rem;color:var(--accent-2)">${ic('close', 13)} ${isEn ? 'Auto-Remove When (cancel)' : 'Si rimuove automaticamente se (cancel)'}</strong>
-                    <div style="font-size:0.7rem;color:var(--text-dim);margin:2px 0 6px">${isEn ? 'Click a chip to add a cancel trigger:' : 'Clicca per aggiungere una condizione di rimozione:'}</div>
+                    <div style="font-size:0.7rem;color:var(--text-dim);margin:2px 0 6px">${isEn ? 'Click to toggle a cancel trigger:' : 'Clicca per attivare/togliere una condizione:'}</div>
                     <div style="display:flex;flex-wrap:wrap;gap:4px">
-                      ${COND_PRESETS.map(c => `<button type="button" class="btn btn-sm spv-cond-add" data-tgt="cancel" data-code="${PFS.escapeHtml(c.code)}" style="padding:2px 7px;font-size:0.68rem">+ ${PFS.escapeHtml(isEn ? c.en : c.it)}</button>`).join('')}
+                      ${COND_PRESETS.map(c => {
+                        const isOn = String(sel.cancel || '').includes(c.code);
+                        return `<button type="button" class="btn btn-sm spv-cond-add ${isOn?'btn-danger':''}" data-tgt="cancel" data-code="${PFS.escapeHtml(c.code)}" style="padding:2px 7px;font-size:0.68rem">${isOn?'✓ ':'+ '}${PFS.escapeHtml(isEn ? c.en : c.it)}</button>`;
+                      }).join('')}
                     </div>
                   </div>
                 </div>
@@ -413,9 +418,21 @@
     root.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { _tab = b.dataset.st; window.renderSpiritsView(root); });
     root.querySelectorAll('[data-mc]').forEach(b => b.onclick = () => { _modCat = b.dataset.mc; window.renderSpiritsView(root); });
     const mqEl = document.getElementById('spv-mod-q');
-    if (mqEl) mqEl.oninput = () => { _modQ = mqEl.value; window.renderSpiritsView(root); const f = document.getElementById('spv-mod-q'); if (f) f.focus(); };
+    if (mqEl) mqEl.oninput = () => {
+      const pos = mqEl.selectionStart || 0;
+      _modQ = mqEl.value;
+      window.renderSpiritsView(root);
+      const f = document.getElementById('spv-mod-q');
+      if (f) { f.focus(); try { f.setSelectionRange(pos, pos); } catch (_) {} }
+    };
     const qEl = document.getElementById('spv-q');
-    if (qEl) qEl.oninput = () => { _q = qEl.value; window.renderSpiritsView(root); const f = document.getElementById('spv-q'); if (f) f.focus(); };
+    if (qEl) qEl.oninput = () => {
+      const pos = qEl.selectionStart || 0;
+      _q = qEl.value;
+      window.renderSpiritsView(root);
+      const f = document.getElementById('spv-q');
+      if (f) { f.focus(); try { f.setSelectionRange(pos, pos); } catch (_) {} }
+    };
 
     document.getElementById('spv-add').onclick = () => {
       const idx = spirits.length + 1;
@@ -511,13 +528,13 @@
     root.querySelectorAll('.spv-cond-add').forEach(b => b.onclick = () => {
       const tgt = b.dataset.tgt;
       const code = b.dataset.code;
-      const cur = String(sel[tgt] || '').trim();
-      if (!cur.includes(code)) {
-        sel[tgt] = (cur ? cur + '\n' : '') + code;
-        PFS.save();
-        PFS.toast(isEn ? `Condition added to ${tgt}` : `Condizione aggiunta a ${tgt}`, 'ok');
-        window.renderSpiritsView(root);
-      }
+      const lines = String(sel[tgt] || '').split('\n').map(l => l.trim()).filter(Boolean);
+      const idx = lines.indexOf(code);
+      if (idx >= 0) lines.splice(idx, 1);
+      else lines.push(code);
+      sel[tgt] = lines.join('\n');
+      PFS.save();
+      window.renderSpiritsView(root);
     });
     const ruleAdd = document.getElementById('spv-rule-add');
     if (ruleAdd) ruleAdd.onclick = () => {
