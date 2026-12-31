@@ -1,0 +1,10 @@
+# Build & Distribution artifacts
+build/
+dist/
+__pycache__/
+*.pyc
+*.pdb
+*.user
+*.suo
+*.tmp
+_payload.zip

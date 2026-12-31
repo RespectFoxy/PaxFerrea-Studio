@@ -1,0 +1,326 @@
+/* Pax Ferrea Studio — Reactive State, i18n & Project Storage
+ * Creators: RespectFoxy & AntiGravity
+ */
+(function () {
+  const STORAGE_KEY = 'pax_ferrea_studio_state_v1';
+
+  const I18N = {
+    it: {
+      nav_hub: 'Mod Hub',
+      nav_focus: 'Focus Studio',
+      nav_gfx: 'GFX & GUI',
+      nav_nation: 'Nazione & Parlamento',
+      nav_events: 'Eventi & Decisioni',
+      nav_loc: 'Localizzazione',
+      nav_settings: 'Temi & Aspetto',
+      nav_updates: 'Aggiornamenti & Crediti',
+      mode_simple: 'Semplice',
+      mode_adv: 'Avanzata',
+      btn_tour: 'Guida',
+    },
+    en: {
+      nav_hub: 'Mod Hub',
+      nav_focus: 'Focus Studio',
+      nav_gfx: 'GFX & GUI',
+      nav_nation: 'Nation & Parliament',
+      nav_events: 'Events & Decisions',
+      nav_loc: 'Localisation',
+      nav_settings: 'Themes & Look',
+      nav_updates: 'Updates & Credits',
+      mode_simple: 'Simple',
+      mode_adv: 'Advanced',
+      btn_tour: 'Guide',
+    }
+  };
+
+  function createDemoProject() {
+    return {
+      name: 'Progetto Demo — Ordine dei Compromessi',
+      tag: 'DIE',
+      treeId: 'die_imperial_focus',
+      focuses: [
+        {
+          id: 'DIE_imperial_charter',
+          title: 'The Imperial Charter',
+          desc: 'Draft the constitutional compromise uniting the European provinces under a single Directorate.',
+          icon: '👑',
+          sprite: 'GFX_goal_generic_imperial_charter',
+          x: 2, y: 0, cost: 10,
+          prerequisites: [],
+          mutually_exclusive: [],
+          reward: 'add_political_power = 120\nadd_stability = 0.05',
+          available: ''
+        },
+        {
+          id: 'DIE_industrial_pact',
+          title: 'Rhine Industrial Pact',
+          desc: 'Expand rail lines and heavy foundry complexes across the imperial heartland.',
+          icon: '🏭',
+          sprite: 'GFX_goal_generic_construct_civ_factory',
+          x: 0, y: 1, cost: 10,
+          prerequisites: ['DIE_imperial_charter'],
+          mutually_exclusive: [],
+          reward: 'add_political_power = 50\nadd_offsite_building = { type = industrial_complex level = 2 }',
+          available: ''
+        },
+        {
+          id: 'DIE_reform_diet',
+          title: 'Reform the Federal Diet',
+          desc: 'Grant wider parliamentary representation to moderate and regional factions.',
+          icon: '🏛',
+          sprite: 'GFX_goal_generic_major_alliance',
+          x: 2, y: 1, cost: 10,
+          prerequisites: ['DIE_imperial_charter'],
+          mutually_exclusive: ['DIE_emergency_decrees'],
+          reward: 'add_stability = 0.08\nadd_popularity = { ideology = democratic popularity = 0.1 }',
+          available: ''
+        },
+        {
+          id: 'DIE_emergency_decrees',
+          title: 'Emergency Decrees',
+          desc: 'Centralize executive authority in the hands of the Directorate Council.',
+          icon: '⚔',
+          sprite: 'GFX_goal_generic_political_pressure',
+          x: 4, y: 1, cost: 10,
+          prerequisites: ['DIE_imperial_charter'],
+          mutually_exclusive: ['DIE_reform_diet'],
+          reward: 'add_war_support = 0.08\nadd_popularity = { ideology = neutrality popularity = 0.1 }',
+          available: ''
+        }
+      ],
+      nation: {
+        tag: 'DIE',
+        name: 'European Imperial Directorate',
+        leader: 'Otto von Habsburg',
+        rulingIdeology: 'neutrality',
+        subIdeology: 'imperial_federalism',
+        color: '#c29430',
+        portraitDataUrl: '',
+        flagDataUrl: '',
+        parties: [
+          { id: 'neutrality', label: 'Imperial Order', color: '#c29430', pct: 46 },
+          { id: 'democratic', label: 'Federal Democrats', color: '#3076cc', pct: 26 },
+          { id: 'communism', label: 'Labour Bloc', color: '#c42a2a', pct: 12 },
+          { id: 'technocracy', label: 'Industrialists', color: '#1c8e84', pct: 10 },
+          { id: 'fascism', label: 'Ultranationalists', color: '#70381c', pct: 6 }
+        ],
+        spirits: [
+          { id: 'DIE_fragile_coalition', name: 'Fragile Coalition', modifiers: 'political_power_factor = -0.10\nstability_factor = -0.05' }
+        ],
+        parliament: {
+          title: 'Imperial Federal Diet',
+          totalSeats: 120,
+          majority: 61,
+          factions: [
+            { name: 'Imperial Order', color: '#c29430', seats: 48, inCoalition: true },
+            { name: 'Federal Democrats', color: '#3076cc', seats: 30, inCoalition: true },
+            { name: 'Technocrats', color: '#1c8e84', seats: 16, inCoalition: false },
+            { name: 'Labour Bloc', color: '#c42a2a', seats: 16, inCoalition: false },
+            { name: 'Nationalists', color: '#70381c', seats: 10, inCoalition: false }
+          ]
+        }
+      },
+      events: [
+        {
+          id: 'die_politics.1',
+          type: 'country_event',
+          title: 'The Strasbourg Compromise',
+          desc: 'Delegates from every province have assembled in Strasbourg. Our decision will shape stability (§G+5%§!) or political tension (§R-10 PP§!) for years to come.',
+          options: [
+            { name: 'Ratify the Compromise', effect: 'add_stability = 0.05\nadd_political_power = 40' },
+            { name: 'Delay the Vote', effect: 'add_political_power = -10' }
+          ]
+        }
+      ],
+      decisions: [
+        {
+          id: 'DIE_bond_campaign',
+          category: 'DIE_economic_policy',
+          name: 'Imperial Bond Campaign',
+          cost: 50,
+          days: 60,
+          desc: 'Raise §Y50 PP§! in public bonds to boost §Gconsumer goods§! and industrial capacity.',
+          effect: 'add_timed_idea = { idea = DIE_bonds_active days = 180 }'
+        }
+      ],
+      localisation: [
+        { key: 'DIE_imperial_charter', value: 'The Imperial Charter' },
+        { key: 'DIE_imperial_charter_desc', value: 'Unite the provinces under a §Yconstitutional compromise§!.' },
+        { key: 'die_politics.1.t', value: 'The Strasbourg Compromise' },
+        { key: 'die_politics.1.d', value: 'Delegates have reached a §Ghistoric agreement§! in Strasbourg.' }
+      ]
+    };
+  }
+
+  function defaultPrefs() {
+    return {
+      theme: 'imperial-brass',
+      accent: '#d4af63',
+      font: 'ui',
+      scale: 1,
+      radius: 12,
+      reduceMotion: false,
+      lang: 'it',
+      mode: 'simple'
+    };
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        return {
+          prefs: Object.assign(defaultPrefs(), parsed.prefs || {}),
+          project: Object.assign(createDemoProject(), parsed.project || {})
+        };
+      }
+    } catch (e) {}
+    return { prefs: defaultPrefs(), project: createDemoProject() };
+  }
+
+  const initial = loadState();
+
+  window.PFS = {
+    prefs: initial.prefs,
+    project: initial.project,
+    selectedFocusId: initial.project.focuses[0] ? initial.project.focuses[0].id : null,
+    selectedEventIdx: 0,
+    selectedDecisionIdx: 0,
+    backendStatus: { ok: false, version: '1.0.0', mod_path: '', vanilla_path: '' },
+    latestUpdate: null,
+    currentView: 'hub',
+
+    save: function () {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ prefs: this.prefs, project: this.project }));
+      } catch (e) {}
+    },
+
+    resetDemo: function () {
+      this.project = createDemoProject();
+      this.selectedFocusId = this.project.focuses[0].id;
+      this.save();
+    },
+
+    t: function (key) {
+      const dict = I18N[this.prefs.lang] || I18N.it;
+      return dict[key] || key;
+    },
+
+    applyPrefs: function () {
+      const root = document.documentElement;
+      root.setAttribute('data-theme', this.prefs.theme || 'imperial-brass');
+      if (this.prefs.accent) root.style.setProperty('--accent', this.prefs.accent);
+      root.style.setProperty('--ui-scale', String(this.prefs.scale || 1));
+      root.style.setProperty('--radius', (this.prefs.radius || 12) + 'px');
+      const fonts = {
+        ui: '"Segoe UI", system-ui, sans-serif',
+        serif: '"Georgia", "Times New Roman", serif',
+        mono: '"Cascadia Code", "Consolas", monospace'
+      };
+      root.style.setProperty('--font-ui', fonts[this.prefs.font] || fonts.ui);
+      document.body.classList.toggle('reduce-motion', !!this.prefs.reduceMotion);
+      document.documentElement.lang = this.prefs.lang || 'it';
+
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        el.textContent = this.t(el.getAttribute('data-i18n'));
+      });
+      const bSimple = document.getElementById('btn-mode-simple');
+      const bAdv = document.getElementById('btn-mode-adv');
+      if (bSimple && bAdv) {
+        bSimple.classList.toggle('active', this.prefs.mode !== 'advanced');
+        bAdv.classList.toggle('active', this.prefs.mode === 'advanced');
+      }
+      const pill = document.getElementById('project-pill');
+      if (pill) pill.textContent = this.project.name || 'Progetto';
+    },
+
+    toast: function (msg, kind) {
+      const wrap = document.getElementById('toasts');
+      if (!wrap) return;
+      const div = document.createElement('div');
+      div.className = 'toast ' + (kind || '');
+      div.textContent = msg;
+      wrap.appendChild(div);
+      setTimeout(() => { div.style.opacity = '0'; setTimeout(() => div.remove(), 220); }, 3200);
+    },
+
+    escapeHtml: function (str) {
+      return String(str == null ? '' : str)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    },
+
+    formatHoi4Text: function (str) {
+      let s = this.escapeHtml(str || '');
+      s = s.replace(/§G([^§]*)§!/g, '<span class="loc-g">$1</span>');
+      s = s.replace(/§R([^§]*)§!/g, '<span class="loc-r">$1</span>');
+      s = s.replace(/§Y([^§]*)§!/g, '<span class="loc-y">$1</span>');
+      s = s.replace(/§B([^§]*)§!/g, '<span class="loc-b">$1</span>');
+      s = s.replace(/§W([^§]*)§!/g, '<span class="loc-w">$1</span>');
+      return s;
+    },
+
+    exportProjectJson: function () {
+      const blob = new Blob([JSON.stringify(this.project, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = (this.project.tag || 'mod') + '.pfstudio.json';
+      a.click();
+      this.toast('Progetto esportato in .pfstudio.json', 'ok');
+    },
+
+    buildModFilesMap: function () {
+      const p = this.project;
+      const tag = p.tag || 'DIE';
+      const files = {};
+      files['descriptor.mod'] = `version="1.0.0"\ntags={\n\t"Alternative History"\n}\nname="${p.name}"\nsupported_version="1.20.*"\n`;
+      // Focus tree
+      let ft = `focus_tree = {\n\tid = ${p.treeId || (tag.toLowerCase() + '_focus')}\n\tcountry = {\n\t\tfactor = 0\n\t\tmodifier = {\n\t\t\tadd = 10\n\t\t\ttag = ${tag}\n\t\t}\n\t}\n\tdefault = no\n`;
+      (p.focuses || []).forEach(f => {
+        ft += `\n\tfocus = {\n\t\tid = ${f.id}\n\t\ticon = ${f.sprite || 'GFX_goal_generic_construct_civ_factory'}\n\t\tx = ${f.x}\n\t\ty = ${f.y}\n\t\tcost = ${f.cost}\n`;
+        (f.prerequisites || []).forEach(pr => { ft += `\t\tprerequisite = { focus = ${pr} }\n`; });
+        if (f.mutually_exclusive && f.mutually_exclusive.length) {
+          ft += `\t\tmutually_exclusive = { ${f.mutually_exclusive.map(m => 'focus = ' + m).join(' ')} }\n`;
+        }
+        if (f.available) ft += `\t\tavailable = {\n${f.available.split('\n').map(l => '\t\t\t' + l).join('\n')}\n\t\t}\n`;
+        ft += `\t\tcompletion_reward = {\n${(f.reward || 'add_political_power = 50').split('\n').map(l => '\t\t\t' + l).join('\n')}\n\t\t}\n\t}\n`;
+      });
+      ft += '}\n';
+      files[`common/national_focus/${tag.toLowerCase()}_focus.txt`] = ft;
+
+      // Events
+      let ev = `add_namespace = ${tag.toLowerCase()}_events\n`;
+      (p.events || []).forEach(e => {
+        ev += `\n${e.type || 'country_event'} = {\n\tid = ${e.id}\n\ttitle = ${e.id}.t\n\tdesc = ${e.id}.d\n\tis_triggered_only = yes\n`;
+        (e.options || []).forEach((o, i) => {
+          ev += `\toption = {\n\t\tname = ${e.id}.${String.fromCharCode(97 + i)}\n${(o.effect || '').split('\n').map(l => '\t\t' + l).join('\n')}\n\t}\n`;
+        });
+        ev += '}\n';
+      });
+      files[`events/${tag.toLowerCase()}_events.txt`] = ev;
+
+      // Decisions
+      let dec = '';
+      (p.decisions || []).forEach(d => {
+        dec += `${d.category || 'political_actions'} = {\n\t${d.id} = {\n\t\tcost = ${d.cost || 50}\n\t\tdays_remove = ${d.days || 60}\n\t\tcomplete_effect = {\n${(d.effect || '').split('\n').map(l => '\t\t\t' + l).join('\n')}\n\t\t}\n\t}\n}\n\n`;
+      });
+      if (dec) files[`common/decisions/${tag.toLowerCase()}_decisions.txt`] = dec;
+
+      // Localisation UTF-8-BOM (added by backend)
+      let yml = 'l_english:\n';
+      const seen = {};
+      (p.localisation || []).forEach(row => {
+        if (!row.key || seen[row.key]) return;
+        seen[row.key] = true;
+        yml += ` ${row.key}:0 "${(row.value || '').replace(/"/g, '\\"')}"\n`;
+      });
+      (p.focuses || []).forEach(f => {
+        if (!seen[f.id]) { yml += ` ${f.id}:0 "${(f.title || f.id).replace(/"/g, '\\"')}"\n`; seen[f.id] = true; }
+        if (!seen[f.id + '_desc']) { yml += ` ${f.id}_desc:0 "${(f.desc || '').replace(/"/g, '\\"')}"\n`; seen[f.id + '_desc'] = true; }
+      });
+      files[`localisation/english/${tag.toLowerCase()}_l_english.yml`] = yml;
+      return files;
+    }
+  };
+})();

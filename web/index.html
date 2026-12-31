@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="it" data-theme="imperial-brass">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pax Ferrea Studio — RespectFoxy &amp; AntiGravity</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Left Navigation Rail -->
+    <aside id="sidebar" class="sidebar" aria-label="Navigazione principale">
+      <div class="brand">
+        <img src="assets/logo.png" alt="Pax Ferrea Studio" class="brand-logo" onerror="this.style.display='none'">
+        <div class="brand-text">
+          <div class="brand-title">Pax Ferrea Studio</div>
+          <div class="brand-sub">v1.0.0 · Standalone</div>
+        </div>
+        <button id="btn-collapse-sidebar" class="icon-btn" title="Comprimi/Espandi barra" aria-label="Comprimi/Espandi barra">☰</button>
+      </div>
+
+      <nav class="nav-list" role="tablist">
+        <button class="nav-item active" data-view="hub" title="Mod Hub">
+          <span class="nav-ico">🏛</span><span class="nav-lbl" data-i18n="nav_hub">Mod Hub</span>
+        </button>
+        <button class="nav-item" data-view="focus" title="Focus Studio">
+          <span class="nav-ico">🌳</span><span class="nav-lbl" data-i18n="nav_focus">Focus Studio</span>
+        </button>
+        <button class="nav-item" data-view="gfx" title="GFX &amp; GUI Studio">
+          <span class="nav-ico">🎨</span><span class="nav-lbl" data-i18n="nav_gfx">GFX &amp; GUI</span>
+        </button>
+        <button class="nav-item" data-view="nation" title="Nazione &amp; Parlamento">
+          <span class="nav-ico">⚖</span><span class="nav-lbl" data-i18n="nav_nation">Nazione &amp; Parlamento</span>
+        </button>
+        <button class="nav-item" data-view="events" title="Eventi &amp; Decisioni">
+          <span class="nav-ico">📰</span><span class="nav-lbl" data-i18n="nav_events">Eventi &amp; Decisioni</span>
+        </button>
+        <button class="nav-item" data-view="loc" title="Localizzazione">
+          <span class="nav-ico">🌐</span><span class="nav-lbl" data-i18n="nav_loc">Localizzazione</span>
+        </button>
+        <div class="nav-sep"></div>
+        <button class="nav-item" data-view="settings" title="Temi &amp; Accessibilità">
+          <span class="nav-ico">✨</span><span class="nav-lbl" data-i18n="nav_settings">Temi &amp; Aspetto</span>
+        </button>
+        <button class="nav-item" data-view="updates" title="Aggiornamenti &amp; Crediti">
+          <span class="nav-ico">🚀</span><span class="nav-lbl" data-i18n="nav_updates">Aggiornamenti &amp; Crediti</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="creator-chip">
+          <div class="creator-dot"></div>
+          <div class="creator-info">
+            <strong>RespectFoxy &amp; AntiGravity</strong>
+            <span>MIT · Zero dipendenze</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Column -->
+    <div class="main-col">
+      <!-- Top Context Bar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <h1 id="view-title" class="view-title">Mod Hub</h1>
+          <span id="project-pill" class="pill pill-subtle" title="Progetto attivo">Progetto Demo</span>
+        </div>
+        <div class="topbar-right">
+          <div class="mode-toggle" role="group" aria-label="Modalità editor">
+            <button id="btn-mode-simple" class="mode-btn active" data-i18n="mode_simple">Semplice</button>
+            <button id="btn-mode-adv" class="mode-btn" data-i18n="mode_adv">Avanzata</button>
+          </div>
+          <button id="btn-cmd-palette" class="btn btn-ghost btn-sm" title="Command Palette (Ctrl+K)">⌘ <span>Ctrl+K</span></button>
+          <button id="btn-start-tour" class="btn btn-ghost btn-sm" title="Avvia guida interattiva">🧭 <span data-i18n="btn_tour">Guida</span></button>
+          <button id="btn-guide-drawer" class="icon-btn" title="Aiuto contestuale (?)" aria-label="Aiuto contestuale">?</button>
+          <button id="btn-update-badge" class="btn btn-accent btn-sm hidden">⬆️ <span id="update-badge-txt">Aggiorna</span></button>
+        </div>
+      </header>
+
+      <!-- Active View Viewport -->
+      <main id="viewport" class="viewport" role="main"></main>
+    </div>
+  </div>
+
+  <!-- Contextual Guide Drawer -->
+  <aside id="guide-drawer" class="guide-drawer" aria-hidden="true">
+    <div class="drawer-head">
+      <h2 id="guide-drawer-title">Guida Rapida</h2>
+      <button id="btn-close-guide" class="icon-btn" aria-label="Chiudi guida">✕</button>
+    </div>
+    <div id="guide-drawer-body" class="drawer-body"></div>
+  </aside>
+
+  <!-- Command Palette Modal -->
+  <div id="cmd-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Command Palette">
+    <div class="modal-card cmd-card">
+      <input id="cmd-input" type="text" class="cmd-input" placeholder="Cerca modulo, azione o tema... (Esc per chiudere)" autocomplete="off">
+      <div id="cmd-list" class="cmd-list"></div>
+    </div>
+  </div>
+
+  <!-- Interactive Guided Tour Overlay -->
+  <div id="tour-overlay" class="tour-overlay hidden" role="dialog" aria-modal="true">
+    <div class="tour-card">
+      <div class="tour-step" id="tour-step-lbl">Passo 1 di 5</div>
+      <h3 id="tour-title">Benvenuto in Pax Ferrea Studio</h3>
+      <p id="tour-desc"></p>
+      <div class="tour-actions">
+        <button id="tour-skip" class="btn btn-ghost btn-sm">Salta</button>
+        <div style="flex:1"></div>
+        <button id="tour-prev" class="btn btn-ghost btn-sm">Indietro</button>
+        <button id="tour-next" class="btn btn-accent btn-sm">Avanti</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notifications -->
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+
+  <script src="js/store.js"></script>
+  <script src="js/focus_studio.js"></script>
+  <script src="js/gfx_studio.js"></script>
+  <script src="js/nation_events.js"></script>
+  <script src="js/localisation.js"></script>
+  <script src="js/guide_themes.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

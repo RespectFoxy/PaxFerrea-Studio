@@ -1,0 +1,485 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+
+namespace PaxFerreaStudio
+{
+    public class PdxNode
+    {
+        public string Key;
+        public string Op;
+        public string Value;
+        public List<PdxNode> Children;
+
+        public bool IsBlock
+        {
+            get { return Children != null; }
+        }
+
+        public PdxNode()
+        {
+            Key = "";
+            Op = "=";
+            Value = null;
+            Children = null;
+        }
+
+        public PdxNode GetChild(string key)
+        {
+            if (Children == null) return null;
+            for (int i = 0; i < Children.Count; i++)
+            {
+                if (string.Equals(Children[i].Key, key, StringComparison.OrdinalIgnoreCase))
+                    return Children[i];
+            }
+            return null;
+        }
+
+        public List<PdxNode> GetChildren(string key)
+        {
+            List<PdxNode> res = new List<PdxNode>();
+            if (Children == null) return res;
+            for (int i = 0; i < Children.Count; i++)
+            {
+                if (string.Equals(Children[i].Key, key, StringComparison.OrdinalIgnoreCase))
+                    res.Add(Children[i]);
+            }
+            return res;
+        }
+
+        public string GetString(string key, string fallback)
+        {
+            PdxNode n = GetChild(key);
+            if (n == null || n.IsBlock || n.Value == null) return fallback;
+            return n.Value;
+        }
+
+        public int GetInt(string key, int fallback)
+        {
+            string s = GetString(key, null);
+            int v;
+            if (s != null && int.TryParse(s, out v)) return v;
+            return fallback;
+        }
+
+        public double GetDouble(string key, double fallback)
+        {
+            string s = GetString(key, null);
+            double v;
+            if (s != null && double.TryParse(s, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out v))
+                return v;
+            return fallback;
+        }
+    }
+
+    public static class PdxParser
+    {
+        public static List<string> Tokenize(string text)
+        {
+            List<string> tokens = new List<string>();
+            if (string.IsNullOrEmpty(text)) return tokens;
+            int n = text.Length;
+            int i = 0;
+            while (i < n)
+            {
+                char c = text[i];
+                if (c == '\uFEFF' || c == ' ' || c == '\t' || c == '\r' || c == '\n')
+                {
+                    i++;
+                    continue;
+                }
+                if (c == '#')
+                {
+                    while (i < n && text[i] != '\n') i++;
+                    continue;
+                }
+                if (c == '{' || c == '}' || c == '=' || c == '<' || c == '>')
+                {
+                    if ((c == '<' || c == '>') && i + 1 < n && text[i + 1] == '=')
+                    {
+                        tokens.Add(text.Substring(i, 2));
+                        i += 2;
+                    }
+                    else
+                    {
+                        tokens.Add(c.ToString());
+                        i++;
+                    }
+                    continue;
+                }
+                if (c == '"')
+                {
+                    StringBuilder sb = new StringBuilder();
+                    i++;
+                    while (i < n && text[i] != '"')
+                    {
+                        if (text[i] == '\\' && i + 1 < n)
+                        {
+                            sb.Append(text[i + 1]);
+                            i += 2;
+                        }
+                        else
+                        {
+                            sb.Append(text[i]);
+                            i++;
+                        }
+                    }
+                    if (i < n) i++;
+                    tokens.Add("\"" + sb.ToString() + "\"");
+                    continue;
+                }
+                int start = i;
+                while (i < n)
+                {
+                    char ch = text[i];
+                    if (ch == ' ' || ch == '\t' || ch == '\r' || ch == '\n' ||
+                        ch == '{' || ch == '}' || ch == '=' || ch == '#' ||
+                        ch == '<' || ch == '>' || ch == '"')
+                        break;
+                    i++;
+                }
+                if (i > start)
+                {
+                    tokens.Add(text.Substring(start, i - start));
+                }
+                else
+                {
+                    i++;
+                }
+            }
+            return tokens;
+        }
+
+        private static string Unquote(string tok)
+        {
+            if (tok.Length >= 2 && tok[0] == '"' && tok[tok.Length - 1] == '"')
+                return tok.Substring(1, tok.Length - 2);
+            return tok;
+        }
+
+        public static PdxNode Parse(string text)
+        {
+            List<string> tokens = Tokenize(text);
+            int idx = 0;
+            PdxNode root = new PdxNode();
+            root.Key = "__root__";
+            root.Children = ParseBlock(tokens, ref idx, false);
+            return root;
+        }
+
+        private static List<PdxNode> ParseBlock(List<string> tokens, ref int idx, bool expectCloseBrace)
+        {
+            List<PdxNode> items = new List<PdxNode>();
+            while (idx < tokens.Count)
+            {
+                string tok = tokens[idx];
+                if (tok == "}")
+                {
+                    if (expectCloseBrace) idx++;
+                    return items;
+                }
+                if (tok == "{")
+                {
+                    idx++;
+                    PdxNode anon = new PdxNode();
+                    anon.Key = "";
+                    anon.Children = ParseBlock(tokens, ref idx, true);
+                    items.Add(anon);
+                    continue;
+                }
+                if (idx + 1 < tokens.Count && (tokens[idx + 1] == "=" || tokens[idx + 1] == "<" || tokens[idx + 1] == ">" || tokens[idx + 1] == "<=" || tokens[idx + 1] == ">="))
+                {
+                    PdxNode node = new PdxNode();
+                    node.Key = Unquote(tok);
+                    node.Op = tokens[idx + 1];
+                    idx += 2;
+                    if (idx < tokens.Count && tokens[idx] == "{")
+                    {
+                        idx++;
+                        node.Children = ParseBlock(tokens, ref idx, true);
+                    }
+                    else if (idx < tokens.Count)
+                    {
+                        node.Value = Unquote(tokens[idx]);
+                        idx++;
+                    }
+                    items.Add(node);
+                    continue;
+                }
+                PdxNode leaf = new PdxNode();
+                leaf.Key = "";
+                leaf.Value = Unquote(tok);
+                items.Add(leaf);
+                idx++;
+            }
+            return items;
+        }
+
+        public static bool CheckBraceBalance(string text, out int balance, out int firstMismatchLine)
+        {
+            balance = 0;
+            firstMismatchLine = -1;
+            int line = 1;
+            bool inStr = false;
+            bool inComment = false;
+            for (int i = 0; i < text.Length; i++)
+            {
+                char c = text[i];
+                if (c == '\n')
+                {
+                    line++;
+                    inComment = false;
+                    continue;
+                }
+                if (inComment) continue;
+                if (c == '#' && !inStr)
+                {
+                    inComment = true;
+                    continue;
+                }
+                if (c == '"' && (i == 0 || text[i - 1] != '\\'))
+                {
+                    inStr = !inStr;
+                    continue;
+                }
+                if (inStr) continue;
+                if (c == '{') balance++;
+                else if (c == '}')
+                {
+                    balance--;
+                    if (balance < 0 && firstMismatchLine == -1) firstMismatchLine = line;
+                }
+            }
+            if (balance != 0 && firstMismatchLine == -1) firstMismatchLine = line;
+            return balance == 0;
+        }
+
+        public static List<Dictionary<string, object>> ParseSprites(string text, string sourceFile)
+        {
+            List<Dictionary<string, object>> list = new List<Dictionary<string, object>>();
+            PdxNode root = Parse(text);
+            List<PdxNode> spriteTypesNodes = root.GetChildren("spriteTypes");
+            for (int i = 0; i < spriteTypesNodes.Count; i++)
+            {
+                PdxNode st = spriteTypesNodes[i];
+                if (st.Children == null) continue;
+                for (int j = 0; j < st.Children.Count; j++)
+                {
+                    PdxNode sp = st.Children[j];
+                    if (!sp.IsBlock) continue;
+                    string typeName = sp.Key;
+                    if (!typeName.Equals("spriteType", StringComparison.OrdinalIgnoreCase) &&
+                        !typeName.Equals("corneredTileSpriteType", StringComparison.OrdinalIgnoreCase) &&
+                        !typeName.Equals("progressbartype", StringComparison.OrdinalIgnoreCase) &&
+                        !typeName.Equals("frameAnimatedSpriteType", StringComparison.OrdinalIgnoreCase))
+                        continue;
+
+                    string name = sp.GetString("name", "");
+                    string tex = sp.GetString("texturefile", "");
+                    if (string.IsNullOrEmpty(tex)) tex = sp.GetString("textureFile1", "");
+                    int frames = sp.GetInt("noOfFrames", 1);
+                    if (frames < 1) frames = 1;
+                    if (!string.IsNullOrEmpty(name))
+                    {
+                        Dictionary<string, object> d = new Dictionary<string, object>();
+                        d["name"] = name;
+                        d["type"] = typeName;
+                        d["texturefile"] = tex.Replace('\\', '/');
+                        d["noOfFrames"] = frames;
+                        d["effectFile"] = sp.GetString("effectFile", "");
+                        d["source"] = sourceFile;
+                        list.Add(d);
+                    }
+                }
+            }
+            return list;
+        }
+
+        public static List<Dictionary<string, object>> ParseFocusTrees(string text, string sourceFile)
+        {
+            List<Dictionary<string, object>> trees = new List<Dictionary<string, object>>();
+            PdxNode root = Parse(text);
+            List<PdxNode> ftNodes = root.GetChildren("focus_tree");
+            for (int i = 0; i < ftNodes.Count; i++)
+            {
+                PdxNode ft = ftNodes[i];
+                Dictionary<string, object> tree = new Dictionary<string, object>();
+                tree["id"] = ft.GetString("id", "focus_tree_" + i);
+                tree["source"] = sourceFile;
+                List<Dictionary<string, object>> focuses = new List<Dictionary<string, object>>();
+                List<PdxNode> fNodes = ft.GetChildren("focus");
+                for (int j = 0; j < fNodes.Count; j++)
+                {
+                    PdxNode fn = fNodes[j];
+                    Dictionary<string, object> f = new Dictionary<string, object>();
+                    f["id"] = fn.GetString("id", "focus_" + j);
+                    f["icon"] = fn.GetString("icon", "GFX_goal_generic_construct_civ_factory");
+                    f["x"] = fn.GetInt("x", j * 2);
+                    f["y"] = fn.GetInt("y", 0);
+                    f["cost"] = fn.GetDouble("cost", 10.0);
+                    f["relative_position_id"] = fn.GetString("relative_position_id", "");
+
+                    List<List<string>> prereqs = new List<List<string>>();
+                    List<PdxNode> pNodes = fn.GetChildren("prerequisite");
+                    for (int p = 0; p < pNodes.Count; p++)
+                    {
+                        List<string> group = new List<string>();
+                        List<PdxNode> refNodes = pNodes[p].GetChildren("focus");
+                        for (int r = 0; r < refNodes.Count; r++)
+                        {
+                            if (!string.IsNullOrEmpty(refNodes[r].Value))
+                                group.Add(refNodes[r].Value);
+                        }
+                        if (group.Count > 0) prereqs.Add(group);
+                    }
+                    f["prerequisites"] = prereqs;
+
+                    List<string> excl = new List<string>();
+                    List<PdxNode> eNodes = fn.GetChildren("mutually_exclusive");
+                    for (int e = 0; e < eNodes.Count; e++)
+                    {
+                        List<PdxNode> refNodes = eNodes[e].GetChildren("focus");
+                        for (int r = 0; r < refNodes.Count; r++)
+                        {
+                            if (!string.IsNullOrEmpty(refNodes[r].Value))
+                                excl.Add(refNodes[r].Value);
+                        }
+                    }
+                    f["mutually_exclusive"] = excl;
+                    f["completion_reward"] = fn.GetChild("completion_reward") != null ? SerializeChildren(fn.GetChild("completion_reward").Children, 0) : "";
+                    f["available"] = fn.GetChild("available") != null ? SerializeChildren(fn.GetChild("available").Children, 0) : "";
+                    focuses.Add(f);
+                }
+                tree["focuses"] = focuses;
+                trees.Add(tree);
+            }
+            return trees;
+        }
+
+        public static List<Dictionary<string, object>> ParseGuiElements(string text)
+        {
+            List<Dictionary<string, object>> elements = new List<Dictionary<string, object>>();
+            PdxNode root = Parse(text);
+            List<PdxNode> guiTypesNodes = root.GetChildren("guiTypes");
+            for (int i = 0; i < guiTypesNodes.Count; i++)
+            {
+                if (guiTypesNodes[i].Children == null) continue;
+                for (int j = 0; j < guiTypesNodes[i].Children.Count; j++)
+                {
+                    PdxNode ch = guiTypesNodes[i].Children[j];
+                    if (ch.IsBlock)
+                    {
+                        elements.Add(ConvertGuiNode(ch, 0));
+                    }
+                }
+            }
+            return elements;
+        }
+
+        private static Dictionary<string, object> ConvertGuiNode(PdxNode node, int depth)
+        {
+            Dictionary<string, object> d = new Dictionary<string, object>();
+            d["type"] = node.Key;
+            d["name"] = node.GetString("name", "");
+            d["orientation"] = node.GetString("orientation", "UPPER_LEFT");
+            d["spriteType"] = node.GetString("spriteType", node.GetString("quadTextureSprite", ""));
+            d["font"] = node.GetString("font", "");
+            d["text"] = node.GetString("text", "");
+            d["format"] = node.GetString("format", "left");
+            d["maxWidth"] = node.GetInt("maxWidth", 0);
+            d["maxHeight"] = node.GetInt("maxHeight", 0);
+
+            int px = 0, py = 0;
+            PdxNode pos = node.GetChild("position");
+            if (pos != null && pos.IsBlock)
+            {
+                px = pos.GetInt("x", 0);
+                py = pos.GetInt("y", 0);
+            }
+            d["x"] = px;
+            d["y"] = py;
+
+            int sw = 0, sh = 0;
+            PdxNode sz = node.GetChild("size");
+            if (sz != null && sz.IsBlock)
+            {
+                sw = sz.GetInt("width", 0);
+                sh = sz.GetInt("height", 0);
+            }
+            d["width"] = sw;
+            d["height"] = sh;
+
+            List<Dictionary<string, object>> children = new List<Dictionary<string, object>>();
+            if (depth < 4 && node.Children != null)
+            {
+                for (int i = 0; i < node.Children.Count; i++)
+                {
+                    PdxNode ch = node.Children[i];
+                    if (!ch.IsBlock) continue;
+                    string k = ch.Key.ToLowerInvariant();
+                    if (k == "containerwindowtype" || k == "buttontype" || k == "icontype" ||
+                        k == "instanttextboxtype" || k == "gridboxtype" || k == "editboxtype" ||
+                        k == "checkboxtype")
+                    {
+                        children.Add(ConvertGuiNode(ch, depth + 1));
+                    }
+                }
+            }
+            d["children"] = children;
+            return d;
+        }
+
+        public static string SerializeChildren(List<PdxNode> children, int indent)
+        {
+            if (children == null || children.Count == 0) return "";
+            StringBuilder sb = new StringBuilder();
+            string pad = new string('\t', indent);
+            for (int i = 0; i < children.Count; i++)
+            {
+                PdxNode n = children[i];
+                if (string.IsNullOrEmpty(n.Key) && !n.IsBlock)
+                {
+                    sb.Append(pad).Append(n.Value).Append("\n");
+                }
+                else if (n.IsBlock)
+                {
+                    sb.Append(pad).Append(n.Key).Append(" = {\n");
+                    sb.Append(SerializeChildren(n.Children, indent + 1));
+                    sb.Append(pad).Append("}\n");
+                }
+                else
+                {
+                    sb.Append(pad).Append(n.Key).Append(" ").Append(n.Op).Append(" ").Append(n.Value).Append("\n");
+                }
+            }
+            return sb.ToString();
+        }
+
+        public static void WriteUtf8Bom(string path, string content)
+        {
+            string dir = Path.GetDirectoryName(path);
+            if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
+                Directory.CreateDirectory(dir);
+            File.WriteAllText(path, content, new UTF8Encoding(true));
+        }
+
+        public static void WriteUtf8NoBom(string path, string content)
+        {
+            string dir = Path.GetDirectoryName(path);
+            if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
+                Directory.CreateDirectory(dir);
+            File.WriteAllText(path, content, new UTF8Encoding(false));
+        }
+
+        public static bool HasUtf8Bom(string path)
+        {
+            byte[] buf = new byte[3];
+            using (FileStream fs = File.OpenRead(path))
+            {
+                if (fs.Read(buf, 0, 3) < 3) return false;
+            }
+            return buf[0] == 0xEF && buf[1] == 0xBB && buf[2] == 0xBF;
+        }
+    }
+}
