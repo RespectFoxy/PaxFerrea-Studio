@@ -14,8 +14,8 @@ using Microsoft.Win32;
 [assembly: AssemblyCompany("RespectFoxy & AntiGravity")]
 [assembly: AssemblyProduct("Pax Ferrea Studio")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 RespectFoxy & AntiGravity — MIT License")]
-[assembly: AssemblyVersion("6.2.1.0")]
-[assembly: AssemblyFileVersion("6.2.1.0")]
+[assembly: AssemblyVersion("6.2.2.0")]
+[assembly: AssemblyFileVersion("6.2.2.0")]
 
 namespace PaxFerreaUninstaller
 {
@@ -58,7 +58,7 @@ namespace PaxFerreaUninstaller
 
         private Panel _body;
         private Button _btnCancel;
-        private const string APP_VER = "6.2.1";
+        private const string APP_VER = "6.2.2";
         private Button _btnAction;
         private CheckBox _chkCloseApp;
         private CheckBox _chkRemoveData;

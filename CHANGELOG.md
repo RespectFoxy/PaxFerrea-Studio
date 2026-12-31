@@ -1,5 +1,12 @@
 # Changelog — Pax Ferrea Studio
 
+## v6.2.2 — 2026-12-31 (External PC File & Folder Import for Focus Trees)
+### 🇮🇹 Novità principali (Italiano)
+- **Importazione Focus esterni dal PC o da cartelle personalizzate:** la finestra **Importa Albero Focus (.txt)** ora si apre sempre (anche se la Mod è vuota) e offre i pulsanti **Sfoglia File dal PC (.txt)** e **Sfoglia Cartella Esterna** oltre ai file della Mod/Vanilla, con filtro di ricerca e supporto diretto a file caricati da qualsiasi percorso sul PC.
+
+### 🇬🇧 What's New (English UK)
+- **External PC File & Folder Import for Focus Trees:** the **Import Focus Tree (.txt)** modal now always opens (even when the Mod has no focus files yet) and adds **Browse File from PC (.txt)** and **Browse External Folder** buttons alongside Mod/Vanilla files, with live search filtering and direct external `.txt` parsing.
+
 ## v6.2.1 — 2026-12-31 (Auto-Synced Installer Versions & Installer UI Polish)
 ### 🇮🇹 Novità principali (Italiano)
 - **Versioni sincronizzate automaticamente in tutti gli eseguibili:** aggiunto `sync_csharp_versions()` in `build_all.py` per aggiornare automaticamente `AssemblyVersion`, `AssemblyFileVersion` e `APP_VER` in `PaxFerreaStudio.exe`, `PaxFerreaStudio_Setup.exe` e `Uninstall_PaxFerreaStudio.exe` direttamente da `version.json` (niente più versioni vecchie nell'installer!).

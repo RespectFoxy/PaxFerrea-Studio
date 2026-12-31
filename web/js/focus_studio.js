@@ -582,43 +582,102 @@
     });
     bind('fc-logic-link-ex', () => { linkMode = 'excl'; PFS.toast('Clicca il focus mutualmente esclusivo sul grafico', 'ok'); window.renderFocusView(root); });
     bind('fc-import', async () => {
-      const r = await fetch('/api/focus/list').then(x => x.json());
-      if (!r.ok || !r.files || !r.files.length) return PFS.toast('Nessun file focus trovato nella Mod.', 'err');
-      const doImport = async (filePath) => {
-        const imp = await fetch('/api/focus/import', { method: 'POST', body: JSON.stringify({ path: filePath }) }).then(x => x.json());
+      const isEn = PFS.prefs.lang === 'en';
+      let r = { ok: false, files: [] };
+      try { r = await fetch('/api/focus/list').then(x => x.json()); } catch (_) {}
+      let allFiles = (r && r.ok && Array.isArray(r.files)) ? r.files.slice() : [];
+
+      const applyImported = (imp) => {
         const tree = (imp && imp.ok && imp.trees && imp.trees.length) ? imp.trees[0] : null;
         if (tree && tree.focuses) {
           p.treeId = tree.id || p.treeId;
           p.focuses = tree.focuses.map(f => PFS.normalizeFocusFromBackend(f));
           PFS.selectedFocusId = p.focuses[0] ? p.focuses[0].id : null;
           PFS.save(); window.renderFocusView(root);
-          PFS.toast(`Importati ${p.focuses.length} focus con localizzazione!`, 'ok');
-        } else {
-          PFS.toast((imp && imp.error) || 'Nessun albero focus trovato nel file.', 'err');
+          PFS.toast(isEn ? `Imported ${p.focuses.length} focuses!` : `Importati ${p.focuses.length} focus con localizzazione!`, 'ok');
+          return true;
         }
+        PFS.toast((imp && imp.error) || (isEn ? 'No focus tree found in file.' : 'Nessun albero focus trovato nel file.'), 'err');
+        return false;
       };
-      if (r.files.length === 1) return doImport(r.files[0].path);
+
+      const doImportPath = async (filePath) => {
+        const imp = await fetch('/api/focus/import', { method: 'POST', body: JSON.stringify({ path: filePath }) }).then(x => x.json());
+        return applyImported(imp);
+      };
+
+      const doImportContent = async (fileName, content) => {
+        const imp = await fetch('/api/focus/import', { method: 'POST', body: JSON.stringify({ path: fileName, content: content }) }).then(x => x.json());
+        return applyImported(imp);
+      };
+
       const modal = document.createElement('div');
       modal.className = 'modal-backdrop';
       modal.innerHTML = `
-        <div class="modal-card" style="width:min(560px,94vw)">
+        <div class="modal-card" style="width:min(600px,94vw)">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-            <h3 style="margin:0;color:var(--accent-2)">Scegli File Focus da Importare</h3>
+            <h3 style="margin:0;color:var(--accent-2)">${isEn ? 'Import Focus Tree (.txt)' : 'Importa Albero Focus (.txt)'}</h3>
             <button class="icon-btn" id="fi-close">✕</button>
           </div>
-          <div style="display:flex;flex-direction:column;gap:6px;max-height:360px;overflow-y:auto">
-            ${r.files.map((f, i) => `<button class="cmd-item fi-pick" data-i="${i}"><span>${PFS.escapeHtml(f.name)}</span><span class="pill pill-subtle">${PFS.escapeHtml(f.source || 'mod')}</span></button>`).join('')}
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+            <button class="btn btn-accent btn-sm" id="fi-pick-pc">${isEn ? 'Browse File from PC (.txt)' : 'Sfoglia File dal PC (.txt)'}</button>
+            <button class="btn btn-sm" id="fi-pick-folder">${isEn ? 'Browse External Folder' : 'Sfoglia Cartella Esterna'}</button>
+            <input id="fi-q" type="text" placeholder="${isEn ? 'Filter list...' : 'Filtra elenco...'}" style="flex:1;min-width:140px;padding:4px 8px;font-size:0.78rem">
           </div>
+          <div id="fi-list" style="display:flex;flex-direction:column;gap:6px;max-height:360px;overflow-y:auto"></div>
         </div>
       `;
       document.body.appendChild(modal);
       modal.querySelector('#fi-close').onclick = () => modal.remove();
       modal.onclick = e => { if (e.target === modal) modal.remove(); };
-      modal.querySelectorAll('.fi-pick').forEach(b => b.onclick = () => {
-        const picked = r.files[b.dataset.i];
-        modal.remove();
-        doImport(picked.path);
-      });
+
+      const drawList = () => {
+        const q = (modal.querySelector('#fi-q').value || '').toLowerCase();
+        const shown = allFiles.filter(f => !q || (f.name || '').toLowerCase().includes(q) || (f.source || '').toLowerCase().includes(q));
+        const listEl = modal.querySelector('#fi-list');
+        if (!shown.length) {
+          listEl.innerHTML = `<p style="color:var(--text-dim);font-size:0.82rem;margin:8px 0">${isEn ? 'No files in list yet. Use the buttons above to pick any .txt file or folder from your PC.' : 'Nessun file in elenco. Usa i pulsanti sopra per scegliere qualsiasi file .txt o cartella dal tuo PC.'}</p>`;
+          return;
+        }
+        listEl.innerHTML = shown.map((f, i) => `<button class="cmd-item fi-pick" data-i="${i}"><span>${PFS.escapeHtml(f.name)}</span><span class="pill pill-subtle">${PFS.escapeHtml(f.source || 'mod')}</span></button>`).join('');
+        listEl.querySelectorAll('.fi-pick').forEach(b => b.onclick = async () => {
+          const picked = shown[parseInt(b.dataset.i, 10)];
+          modal.remove();
+          await doImportPath(picked.path);
+        });
+      };
+
+      modal.querySelector('#fi-q').oninput = drawList;
+      modal.querySelector('#fi-pick-pc').onclick = async () => {
+        try {
+          const pf = await fetch('/api/pick-file', { method: 'POST', body: JSON.stringify({ title: isEn ? 'Select Focus Tree (.txt)' : 'Seleziona File Focus (.txt)', filter: 'Text files (*.txt)|*.txt|All files (*.*)|*.*' }) }).then(x => x.json());
+          if (pf && pf.ok && pf.path) { modal.remove(); await doImportPath(pf.path); return; }
+        } catch (_) {}
+        const inp = document.createElement('input');
+        inp.type = 'file'; inp.accept = '.txt';
+        inp.onchange = async () => {
+          const file = inp.files && inp.files[0];
+          if (!file) return;
+          const content = await file.text();
+          modal.remove();
+          await doImportContent(file.name, content);
+        };
+        inp.click();
+      };
+      modal.querySelector('#fi-pick-folder').onclick = async () => {
+        const pd = await fetch('/api/pick-folder', { method: 'POST', body: JSON.stringify({ title: isEn ? 'Select External Focus Folder' : 'Seleziona Cartella Focus Esterna' }) }).then(x => x.json());
+        if (!pd || !pd.ok || !pd.path) return;
+        const lf = await fetch('/api/focus/list-folder', { method: 'POST', body: JSON.stringify({ folder: pd.path }) }).then(x => x.json());
+        if (lf && lf.ok && Array.isArray(lf.files) && lf.files.length) {
+          allFiles = lf.files.concat(allFiles);
+          drawList();
+          PFS.toast(isEn ? `Found ${lf.files.length} .txt files` : `Trovati ${lf.files.length} file .txt`, 'ok');
+        } else {
+          PFS.toast(isEn ? 'No .txt files found in that folder.' : 'Nessun file .txt trovato in quella cartella.', 'err');
+        }
+      };
+
+      drawList();
     });
     bind('fc-pick-gfx', () => { if (sel) window.openFocusGfxPicker(sp => { sel.sprite = sp; PFS.save(); window.renderFocusView(root); }); });
     bind('fc-gfx-pick2', () => { if (sel) window.openFocusGfxPicker(sp => { sel.sprite = sp; PFS.save(); window.renderFocusView(root); }); });

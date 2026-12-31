@@ -863,17 +863,61 @@ namespace PaxFerreaStudio
                 return;
             }
 
+            if (path == "/api/focus/list-folder" && req.HttpMethod == "POST")
+            {
+                Dictionary<string, object> body = ReadJsonBody(req);
+                string folder = body.ContainsKey("folder") ? Convert.ToString(body["folder"]).Trim() : "";
+                List<Dictionary<string, object>> found = new List<Dictionary<string, object>>();
+                if (!string.IsNullOrEmpty(folder) && Directory.Exists(folder))
+                {
+                    string[] dirs = new string[] { folder, Path.Combine(folder, "common", "national_focus") };
+                    HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                    foreach (string d in dirs)
+                    {
+                        if (!Directory.Exists(d)) continue;
+                        try
+                        {
+                            foreach (string f in Directory.GetFiles(d, "*.txt"))
+                            {
+                                if (seen.Add(f))
+                                {
+                                    found.Add(new Dictionary<string, object>
+                                    {
+                                        { "name", Path.GetFileName(f) },
+                                        { "path", f },
+                                        { "source", "external" }
+                                    });
+                                }
+                            }
+                        }
+                        catch { }
+                    }
+                }
+                WriteJson(resp, new Dictionary<string, object> { { "ok", true }, { "files", found } }, 200);
+                return;
+            }
+
             if (path == "/api/focus/import" && req.HttpMethod == "POST")
             {
                 Dictionary<string, object> body = ReadJsonBody(req);
                 string filePath = body.ContainsKey("path") ? Convert.ToString(body["path"]) : "";
-                if (string.IsNullOrEmpty(filePath) || !File.Exists(filePath))
+                string rawContent = body.ContainsKey("content") ? Convert.ToString(body["content"]) : "";
+                string text = "";
+                string sourceLabel = string.IsNullOrEmpty(filePath) ? "external.txt" : filePath;
+                if (!string.IsNullOrEmpty(rawContent))
+                {
+                    text = rawContent;
+                }
+                else if (!string.IsNullOrEmpty(filePath) && File.Exists(filePath))
+                {
+                    text = File.ReadAllText(filePath, Encoding.UTF8);
+                }
+                else
                 {
                     WriteJson(resp, new Dictionary<string, object> { { "ok", false }, { "error", "File not found" } }, 404);
                     return;
                 }
-                string text = File.ReadAllText(filePath, Encoding.UTF8);
-                List<Dictionary<string, object>> trees = PdxParser.ParseFocusTrees(text, filePath);
+                List<Dictionary<string, object>> trees = PdxParser.ParseFocusTrees(text, sourceLabel);
                 for (int i = 0; i < trees.Count; i++)
                 {
                     List<Dictionary<string, object>> fs = trees[i]["focuses"] as List<Dictionary<string, object>>;
