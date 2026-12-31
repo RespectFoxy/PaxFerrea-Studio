@@ -295,6 +295,10 @@
         p.treeId = detail.focus_tree_id || (newTag.toLowerCase() + '_focus');
         p.nation = {
           tag: newTag, name: detail.name || newTag, leader: 'Leader',
+          origin: detail.origin || 'mod',
+          historyRelPath: detail.history_rel_path || `history/countries/${newTag} - ${detail.name || newTag}.txt`,
+          rawHistoryBase: detail.raw_history || '',
+          focusRelPath: detail.focus_rel_path || `common/national_focus/${newTag.toLowerCase()}_focus.txt`,
           capital: detail.capital || 1,
           rulingIdeology: detail.ruling_party || 'neutrality',
           subIdeology: '', color: detail.color || '#c29430',
@@ -348,6 +352,63 @@
       a.download = (this.project.tag || 'mod') + '.pfstudio.json';
       a.click();
       this.toast('Progetto esportato in .pfstudio.json', 'ok');
+    },
+
+    buildOrderedModPlan: function () {
+      const p = this.project;
+      const n = p.nation || {};
+      const tag = (n.tag || p.tag || 'DIE').toUpperCase();
+      const ltag = tag.toLowerCase();
+      const plan = [];
+
+      // 1. Custom TAG & Country color (only for brand-new nations)
+      if (n.origin === 'new') {
+        plan.push({ order: 1, group: 'Nazione', path: `common/country_tags/00_pax_ferrea_custom_tags.txt`, badge: 'NUOVO TAG', content: `${tag} = "countries/${tag}.txt"\n` });
+        const hex = (n.color || '#c29430').replace('#', '');
+        const r = parseInt(hex.slice(0, 2), 16) || 194, g = parseInt(hex.slice(2, 4), 16) || 148, b = parseInt(hex.slice(4, 6), 16) || 48;
+        plan.push({ order: 2, group: 'Nazione', path: `common/countries/${tag}.txt`, badge: 'NUOVO', content: `graphical_culture = western_european_gfx\ngraphical_culture_2d = western_european_2d\ncolor = { ${r} ${g} ${b} }\n` });
+      }
+
+      // 2. History file (if vanilla_override, reuses rawHistoryBase!)
+      const histPath = n.historyRelPath || `history/countries/${tag} - ${n.name || tag}.txt`;
+      const popsBlock = (n.parties || []).map(pt => `\t${pt.id} = ${pt.pct}`).join('\n');
+      const ideasList = (n.spirits || []).map(s => `\t${s.id}`).join('\n');
+      let histContent = '';
+      if (n.origin === 'vanilla_override' && n.rawHistoryBase) {
+        histContent = n.rawHistoryBase;
+        histContent = histContent.replace(/capital\s*=\s*\d+/i, `capital = ${n.capital || 1}`);
+        histContent = histContent.replace(/set_popularities\s*=\s*\{[^}]*\}/i, `set_popularities = {\n${popsBlock}\n}`);
+        if (ideasList) histContent += `\n# Override generato da Pax Ferrea Studio\nadd_ideas = {\n${ideasList}\n}\n`;
+      } else {
+        histContent = `capital = ${n.capital || 1}\n\nset_politics = {\n\truling_party = ${n.rulingIdeology || 'neutrality'}\n\tlast_election = "1936.1.1"\n\telection_frequency = 48\n\telections_allowed = no\n}\n\nset_popularities = {\n${popsBlock}\n}\n` + (ideasList ? `\nadd_ideas = {\n${ideasList}\n}\n` : '');
+      }
+      plan.push({ order: 3, group: 'Storia', path: histPath, badge: n.origin === 'vanilla_override' ? 'OVERRIDE VANILLA' : 'AGGIORNA', content: histContent });
+
+      // 3. Ideas / National Spirits
+      if (n.spirits && n.spirits.length) {
+        let ideasTxt = 'ideas = {\n\tcountry = {\n';
+        n.spirits.forEach(s => {
+          ideasTxt += `\t\t${s.id} = {\n\t\t\tallowed = { always = no }\n\t\t\tmodifier = {\n${(s.modifiers || '').split('\n').filter(Boolean).map(l => '\t\t\t\t' + l).join('\n')}\n\t\t\t}\n\t\t}\n`;
+        });
+        ideasTxt += '\t}\n}\n';
+        plan.push({ order: 4, group: 'Spiriti', path: `common/ideas/${ltag}_ideas.txt`, badge: 'GENERATO', content: ideasTxt });
+      }
+
+      // 4. Focus Tree
+      const files = this.buildModFilesMap();
+      const fk = Object.keys(files).find(k => k.startsWith('common/national_focus/'));
+      if (fk) plan.push({ order: 5, group: 'Focus Tree', path: n.focusRelPath || fk, badge: 'GENERATO', content: files[fk] });
+
+      // 5. Decisions & Events
+      const dk = Object.keys(files).find(k => k.startsWith('common/decisions/'));
+      if (dk) plan.push({ order: 6, group: 'Decisioni', path: dk, badge: 'GENERATO', content: files[dk] });
+      const ek = Object.keys(files).find(k => k.startsWith('events/'));
+      if (ek) plan.push({ order: 7, group: 'Eventi', path: ek, badge: 'GENERATO', content: files[ek] });
+
+      // 6. Localisation UTF-8-BOM
+      const lk = Object.keys(files).find(k => k.endsWith('.yml'));
+      if (lk) plan.push({ order: 8, group: 'Localizzazione', path: lk, badge: 'UTF-8 BOM', content: files[lk] });
+      return plan;
     },
 
     buildModFilesMap: function () {

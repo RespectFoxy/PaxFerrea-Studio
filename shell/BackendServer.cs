@@ -30,7 +30,7 @@ namespace PaxFerreaStudio
         private Dictionary<string, Dictionary<string, object>> _spriteIndex = null;
         private Dictionary<string, string> _locCache = null;
 
-        public string AppVersion = "3.2.0";
+        public string AppVersion = "3.3.0";
         public string Repo = "RespectFoxy/PaxFerrea-Studio";
         public string ModPath = "";
         public string VanillaPath = "";
@@ -446,10 +446,23 @@ namespace PaxFerreaStudio
                 return;
             }
 
+            if (path == "/api/mod/list-local")
+            {
+                WriteJson(resp, ListLocalMods(), 200);
+                return;
+            }
+
+            if (path == "/api/mod/create" && req.HttpMethod == "POST")
+            {
+                WriteJson(resp, CreateNewMod(ReadJsonBody(req)), 200);
+                return;
+            }
+
             if (path == "/api/mod/nation-detail")
             {
                 string tag = (req.QueryString["tag"] ?? "").Trim().ToUpperInvariant();
-                WriteJson(resp, LoadNationDetail(tag), 200);
+                string src = (req.QueryString["source"] ?? "").Trim().ToLowerInvariant();
+                WriteJson(resp, LoadNationDetail(tag, src), 200);
                 return;
             }
 
@@ -995,54 +1008,176 @@ namespace PaxFerreaStudio
             }
         }
 
-        private Dictionary<string, object> ListModNations()
+        private Dictionary<string, object> ListLocalMods()
         {
-            List<Dictionary<string, object>> list = new List<Dictionary<string, object>>();
-            HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            string[] roots = new string[] { ModPath, VanillaPath };
-            string[] tags = new string[] { "mod", "vanilla" };
-            for (int r = 0; r < roots.Length; r++)
+            string docs = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+            string modsRoot = Path.Combine(docs, "Paradox Interactive", "Hearts of Iron IV", "mod");
+            List<Dictionary<string, object>> mods = new List<Dictionary<string, object>>();
+            if (Directory.Exists(modsRoot))
             {
-                if (string.IsNullOrEmpty(roots[r])) continue;
-                string hc = Path.Combine(roots[r], "history", "countries");
-                if (!Directory.Exists(hc)) continue;
-                string[] files;
-                try { files = Directory.GetFiles(hc, "*.txt"); } catch { continue; }
-                Array.Sort(files);
-                for (int i = 0; i < files.Length && list.Count < 350; i++)
+                string[] dirs = Directory.GetDirectories(modsRoot);
+                Array.Sort(dirs);
+                for (int i = 0; i < dirs.Length; i++)
                 {
-                    string fn = Path.GetFileNameWithoutExtension(files[i]);
-                    string tag = fn.Length >= 3 ? fn.Substring(0, 3).ToUpperInvariant() : fn.ToUpperInvariant();
-                    if (seen.Contains(tag)) continue;
-                    seen.Add(tag);
-                    string name = fn;
-                    int dash = fn.IndexOf('-');
-                    if (dash >= 0 && dash + 1 < fn.Length) name = fn.Substring(dash + 1).Trim();
-                    string flagRel = "gfx/flags/" + tag + ".tga";
-                    string flagUrl = "";
-                    string fp = ResolveAssetPath("", flagRel);
-                    if (!string.IsNullOrEmpty(fp)) flagUrl = "/api/gfx/image?rel=" + Uri.EscapeDataString(flagRel);
-                    list.Add(new Dictionary<string, object>
+                    string desc = Path.Combine(dirs[i], "descriptor.mod");
+                    if (!File.Exists(desc)) continue;
+                    string name = Path.GetFileName(dirs[i]);
+                    string ver = "1.*";
+                    List<string> replaces = new List<string>();
+                    try
                     {
-                        { "tag", tag },
+                        string txt = File.ReadAllText(desc, Encoding.UTF8);
+                        PdxNode root = PdxParser.Parse(txt);
+                        name = root.GetString("name", name);
+                        ver = root.GetString("supported_version", ver);
+                        List<PdxNode> rps = root.GetChildren("replace_path");
+                        for (int j = 0; j < rps.Count; j++)
+                            if (!string.IsNullOrEmpty(rps[j].Value)) replaces.Add(rps[j].Value);
+                    }
+                    catch { }
+                    mods.Add(new Dictionary<string, object>
+                    {
                         { "name", name },
-                        { "source", tags[r] },
-                        { "path", files[i] },
-                        { "flag_url", flagUrl }
+                        { "path", dirs[i] },
+                        { "version", ver },
+                        { "replace_paths", replaces }
                     });
                 }
             }
-            return new Dictionary<string, object> { { "ok", true }, { "nations", list } };
+            return new Dictionary<string, object> { { "ok", true }, { "mods_root", modsRoot }, { "mods", mods } };
         }
 
-        private Dictionary<string, object> LoadNationDetail(string tag)
+        private Dictionary<string, object> CreateNewMod(Dictionary<string, object> body)
+        {
+            string name = body.ContainsKey("name") ? Convert.ToString(body["name"]).Trim() : "My HOI4 Mod";
+            string rawSlug = body.ContainsKey("slug") ? Convert.ToString(body["slug"]).Trim() : name.ToLowerInvariant().Replace(' ', '_');
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < rawSlug.Length; i++)
+            {
+                char c = rawSlug[i];
+                if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_' || c == '-') sb.Append(c);
+            }
+            string slug = sb.Length > 0 ? sb.ToString() : "my_hoi4_mod";
+            string supVer = body.ContainsKey("supported_version") ? Convert.ToString(body["supported_version"]).Trim() : "1.20.*";
+            bool replaceCountries = body.ContainsKey("replace_countries") && Convert.ToBoolean(body["replace_countries"]);
+
+            string docs = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+            string modsRoot = Path.Combine(docs, "Paradox Interactive", "Hearts of Iron IV", "mod");
+            if (body.ContainsKey("base_dir") && !string.IsNullOrWhiteSpace(Convert.ToString(body["base_dir"])))
+                modsRoot = Convert.ToString(body["base_dir"]).Trim();
+
+            string modDir = Path.Combine(modsRoot, slug);
+            if (IsProtectedReadOnlyPath(modDir, VanillaPath))
+                return new Dictionary<string, object> { { "ok", false }, { "error", "BLOCCATO: impossibile creare una mod nella cartella vanilla/workshop." } };
+
+            string[] subDirs = new string[] {
+                "common\\country_tags", "common\\countries", "common\\ideas",
+                "common\\national_focus", "common\\decisions\\categories",
+                "events", "history\\countries", "interface", "localisation\\english",
+                "gfx\\flags", "gfx\\interface\\goals"
+            };
+            Directory.CreateDirectory(modDir);
+            for (int i = 0; i < subDirs.Length; i++) Directory.CreateDirectory(Path.Combine(modDir, subDirs[i]));
+
+            string replaceBlock = replaceCountries ? "\nreplace_path=\"history/countries\"\nreplace_path=\"common/country_tags\"\n" : "\n";
+            string descContent = string.Format("version=\"1.0.0\"\ntags={{\n\t\"Alternative History\"\n}}\nname=\"{0}\"\nsupported_version=\"{1}\"{2}", name, supVer, replaceBlock);
+            PdxParser.WriteUtf8NoBom(Path.Combine(modDir, "descriptor.mod"), descContent);
+
+            string launcherMod = Path.Combine(modsRoot, slug + ".mod");
+            string launcherContent = descContent + "path=\"mod/" + slug + "\"\n";
+            PdxParser.WriteUtf8NoBom(launcherMod, launcherContent);
+
+            ModPath = modDir;
+            SaveSettings();
+            InvalidateIndexes();
+            return new Dictionary<string, object> { { "ok", true }, { "mod_path", modDir }, { "launcher_mod_file", launcherMod }, { "name", name } };
+        }
+
+        private List<Dictionary<string, object>> ScanNationsInRoot(string root, string sourceTag, HashSet<string> overrideCheck)
+        {
+            List<Dictionary<string, object>> list = new List<Dictionary<string, object>>();
+            if (string.IsNullOrEmpty(root)) return list;
+            string hc = Path.Combine(root, "history", "countries");
+            if (!Directory.Exists(hc)) return list;
+            string[] files;
+            try { files = Directory.GetFiles(hc, "*.txt"); } catch { return list; }
+            Array.Sort(files);
+            HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            for (int i = 0; i < files.Length && list.Count < 400; i++)
+            {
+                string fn = Path.GetFileNameWithoutExtension(files[i]);
+                string tag = fn.Length >= 3 ? fn.Substring(0, 3).ToUpperInvariant() : fn.ToUpperInvariant();
+                if (seen.Contains(tag)) continue;
+                seen.Add(tag);
+                string name = fn;
+                int dash = fn.IndexOf('-');
+                if (dash >= 0 && dash + 1 < fn.Length) name = fn.Substring(dash + 1).Trim();
+                string flagRel = "gfx/flags/" + tag + ".tga";
+                string fp = ResolveAssetPath("", flagRel);
+                string flagUrl = !string.IsNullOrEmpty(fp) ? "/api/gfx/image?rel=" + Uri.EscapeDataString(flagRel) : "";
+                list.Add(new Dictionary<string, object>
+                {
+                    { "tag", tag },
+                    { "name", name },
+                    { "source", sourceTag },
+                    { "rel_path", "history/countries/" + Path.GetFileName(files[i]) },
+                    { "path", files[i] },
+                    { "flag_url", flagUrl },
+                    { "overridden_in_mod", overrideCheck != null && overrideCheck.Contains(tag) }
+                });
+            }
+            return list;
+        }
+
+        private Dictionary<string, object> ListModNations()
+        {
+            bool hasMod = !string.IsNullOrEmpty(ModPath) && Directory.Exists(ModPath);
+            bool replacesCountries = false;
+            if (hasMod)
+            {
+                string desc = Path.Combine(ModPath, "descriptor.mod");
+                if (File.Exists(desc))
+                {
+                    try
+                    {
+                        string txt = File.ReadAllText(desc, Encoding.UTF8);
+                        if (txt.Contains("history/countries") || txt.Contains("common/country_tags"))
+                            replacesCountries = true;
+                    }
+                    catch { }
+                }
+            }
+            List<Dictionary<string, object>> modNations = hasMod ? ScanNationsInRoot(ModPath, "mod", null) : new List<Dictionary<string, object>>();
+            HashSet<string> modTags = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            for (int i = 0; i < modNations.Count; i++) modTags.Add(Convert.ToString(modNations[i]["tag"]));
+            List<Dictionary<string, object>> vanillaNations = ScanNationsInRoot(VanillaPath, "vanilla", modTags);
+
+            return new Dictionary<string, object>
+            {
+                { "ok", true },
+                { "has_mod", hasMod },
+                { "replaces_countries", replacesCountries },
+                { "mod_nations", modNations },
+                { "vanilla_nations", vanillaNations },
+                { "nations", modNations.Count > 0 ? modNations : vanillaNations }
+            };
+        }
+
+        private Dictionary<string, object> LoadNationDetail(string tag, string sourcePref)
         {
             if (string.IsNullOrEmpty(tag))
                 return new Dictionary<string, object> { { "ok", false }, { "error", "Missing tag" } };
 
-            string[] roots = new string[] { ModPath, VanillaPath };
+            string[] roots;
+            string origin = "mod";
+            if (sourcePref == "vanilla") { roots = new string[] { VanillaPath }; origin = "vanilla_override"; }
+            else if (sourcePref == "mod") { roots = new string[] { ModPath }; origin = "mod"; }
+            else { roots = new string[] { ModPath, VanillaPath }; }
+
             string matchFile = null;
             string name = tag;
+            string historyRel = "history/countries/" + tag + " - " + tag + ".txt";
+            string rawHistory = "";
             for (int r = 0; r < roots.Length && matchFile == null; r++)
             {
                 if (string.IsNullOrEmpty(roots[r])) continue;
@@ -1052,9 +1187,12 @@ namespace PaxFerreaStudio
                 if (files.Length > 0)
                 {
                     matchFile = files[0];
+                    historyRel = "history/countries/" + Path.GetFileName(matchFile);
                     string fn = Path.GetFileNameWithoutExtension(matchFile);
                     int dash = fn.IndexOf('-');
                     if (dash >= 0 && dash + 1 < fn.Length) name = fn.Substring(dash + 1).Trim();
+                    if (sourcePref != "mod" && string.Equals(roots[r], VanillaPath, StringComparison.OrdinalIgnoreCase))
+                        origin = "vanilla_override";
                 }
             }
 
@@ -1066,7 +1204,8 @@ namespace PaxFerreaStudio
             {
                 try
                 {
-                    PdxNode root = PdxParser.Parse(File.ReadAllText(matchFile, Encoding.UTF8));
+                    rawHistory = File.ReadAllText(matchFile, Encoding.UTF8);
+                    PdxNode root = PdxParser.Parse(rawHistory);
                     capital = root.GetInt("capital", 1);
                     PdxNode pol = root.GetChild("set_politics");
                     if (pol != null) ruling = pol.GetString("ruling_party", "neutrality");
@@ -1098,8 +1237,8 @@ namespace PaxFerreaStudio
                 catch { }
             }
 
-            // Find matching focus tree
             string treeId = tag.ToLowerInvariant() + "_focus";
+            string focusRel = "common/national_focus/" + tag.ToLowerInvariant() + "_focus.txt";
             List<Dictionary<string, object>> focuses = new List<Dictionary<string, object>>();
             for (int r = 0; r < roots.Length && focuses.Count == 0; r++)
             {
@@ -1118,6 +1257,7 @@ namespace PaxFerreaStudio
                         if (trees.Count > 0)
                         {
                             treeId = Convert.ToString(trees[0]["id"]);
+                            focusRel = "common/national_focus/" + Path.GetFileName(files[i]);
                             focuses = trees[0]["focuses"] as List<Dictionary<string, object>>;
                             if (focuses == null) focuses = new List<Dictionary<string, object>>();
                         }
@@ -1134,6 +1274,10 @@ namespace PaxFerreaStudio
                 { "ok", true },
                 { "tag", tag },
                 { "name", name },
+                { "origin", origin },
+                { "history_rel_path", historyRel },
+                { "raw_history", rawHistory },
+                { "focus_rel_path", focusRel },
                 { "capital", capital },
                 { "ruling_party", ruling },
                 { "popularities", pops },
